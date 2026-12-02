@@ -18,7 +18,15 @@ body{margin:0;font-family:'Noto Sans Arabic',system-ui,sans-serif;background:#f4
 .legend{font-size:13px;margin-top:8px;color:#222}.legend span{padding:1px 8px;border-radius:8px;margin:2px;display:inline-block}
 textarea{width:92%;font:inherit;font-size:18px;border:1px solid #bcd;border-radius:10px;padding:8px;margin-top:6px}
 .warn{background:#fff3cd;border-radius:10px;padding:8px;font-size:13px;margin-top:10px}
-.w.pm{outline:3px solid #c0392b}.w.pm::after{content:" ✗";color:#c0392b}.w{cursor:pointer}.pv{background:#eef5ff;border-radius:12px;padding:10px;margin-top:10px}.btn.good{background:#2e7d5b;color:#fff}.btn.redo{background:#e8a33a;color:#fff}.row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;font-size:15px}.adult .kid{display:none}.adult .scr{display:none}.adult .top{background:#3d5a80}.adult .chip.on{background:#3d5a80}.adult .btn.go{background:#3d5a80}.g{display:inline-block;width:30px;height:30px;line-height:30px;margin:2px;border-radius:8px;background:#e5e7e0;font-size:12px;cursor:pointer}.g1{background:#fff1b8}.g2{background:#d9f2e3}.g3{background:#7fcf9f}.g.rd{outline:2px solid #e8a33a}.bdg{display:inline-block;background:#fff8dc;border:1px solid #f0d98a;border-radius:12px;padding:3px 10px;margin:3px;font-size:14px}</style></head><body><div class="wrap">
+.w.pm{outline:3px solid #c0392b}.w.pm::after{content:" ✗";color:#c0392b}.w{cursor:pointer}.pv{background:#eef5ff;border-radius:12px;padding:10px;margin-top:10px}.btn.good{background:#2e7d5b;color:#fff}.btn.redo{background:#e8a33a;color:#fff}.row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;font-size:15px}.adult .kid{display:none}.adult .scr{display:none}.adult .top{background:#3d5a80}.adult .chip.on{background:#3d5a80}.adult .btn.go{background:#3d5a80}.g{display:inline-block;width:30px;height:30px;line-height:30px;margin:2px;border-radius:8px;background:#e5e7e0;font-size:12px;cursor:pointer}.g1{background:#fff1b8}.g2{background:#d9f2e3}.g3{background:#7fcf9f}.g.rd{outline:2px solid #e8a33a}.bdg{display:inline-block;background:#fff8dc;border:1px solid #f0d98a;border-radius:12px;padding:3px 10px;margin:3px;font-size:14px}
+body{background:#f6f4ef;padding-bottom:84px}.top{background:transparent;color:#1f5d46;padding:20px 20px 4px;font-size:26px}
+.card{border-radius:22px;box-shadow:0 2px 10px #0001}
+#modes{background:#e8e4da;border-radius:14px;margin:8px 20px;padding:4px;gap:4px;flex-wrap:nowrap}#modes .chip{flex:1;min-height:44px;background:transparent;color:#5d6b64;font-size:17px;padding:8px}#modes .chip.on{background:#fff;color:#1f5d46;box-shadow:0 1px 3px #0002}
+.mic{width:128px;height:128px;font-size:54px;background:#1f7a5a!important;box-shadow:0 0 0 12px #1f7a5a22}.mic.on{background:#b00020!important;box-shadow:0 0 0 12px #b0002033}
+.waqf{background:transparent;border:0;font-size:13px;color:#555;font-weight:normal;margin:6px 24px}.note{background:transparent;border:0;font-size:13px;color:#7a857f;text-align:center;padding:4px 24px}
+#nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #e3dfd3;z-index:40;padding:6px 0 8px}#nav button{flex:1;border:0;background:transparent;font:inherit;font-size:15px;color:#7a857f;padding:6px 0;min-height:52px}#nav button i{display:block;font-style:normal;font-size:22px;margin-bottom:2px}#nav button.on{color:#1f5d46;font-weight:bold}
+.top{font-size:22px!important;padding:14px 20px 2px!important}#chips{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:8px 14px 4px;scrollbar-width:none}#chips .chip{flex:0 0 auto;min-height:44px;font-size:17px;padding:8px 16px}.pn{display:none}.pn.on{display:block}.opt{margin:10px 0;text-align:right}.opt>summary{font-size:16px;color:#1f5d46;font-weight:bold;cursor:pointer;text-align:center;padding:8px}
+</style></head><body><div class="wrap">
 <div class="tour" id="tour" role="dialog" aria-modal="true"><div class="tbox"><div class="ti" id="tI"></div><h2 id="tH"></h2><p id="tP"></p><div class="tdots" id="tD"></div><div class="tbtn"><button class="sk" id="tS" type="button">تخطي</button><button id="tN" type="button">التالي</button></div></div></div>
 <div class="top" id="topt">🌙 مراجعة التلاوة للأطفال</div>
 <div class="note" id="note">⚠️ هذا التطبيق وسيلة مساعدة للمراجعة فقط، وليس بديلاً عن المعلم أو الشيخ. اعرض تلاوتك على معلمك دائماً.</div>
@@ -301,11 +309,10 @@ $('spt').onclick=()=>doSpeak('السلام عليكم. هذا اختبار ال�
 try{if(localStorage.getItem('qr_used'))$('how').open=false}catch(e){}
 const q=new URLSearchParams(location.search);if(q.get('demo')!==null){sid=q.get('s')||'112';ai=+(q.get('a')||0);draw();check(q.get('demo'))}
 
-(function(){const ST=[['👋','أهلاً بك','هذا التطبيق يساعد الطفل على مراجعة ما يحفظه من القرآن. هو وسيلة مساعدة وليس بديلاً عن المعلم أو الشيخ.'],
-['📖','اختر السورة','اضغط على اسم السورة من الأزرار. ستظهر آية واحدة. اضغط «التالية» للانتقال إلى الآية التي بعدها.'],
-['🎤','اضغط على الميكروفون','اضغط الدائرة الحمراء، ووافق إذا سأل المتصفح «السماح باستخدام الميكروفون؟». ثم اقرأ الآية بصوت واضح.'],
-['⌨️','لا يعمل الميكروفون؟','لا مشكلة. اكتب ما قاله الطفل في خانة الكتابة، ثم اضغط «راجع». تجدها تحت الميكروفون.'],
-['👨‍👩‍👧','ولي الأمر يراجع','اضغط على أي كلمة لتعليمها، ثم اختر «جيدة» أو «تحتاج إعادة». يظهر التقدم والنجوم في الأسفل، ويبقى على هذا الجهاز فقط.']];
+(function(){const ST=[['👋','أهلاً بك','تطبيق يساعدك على مراجعة ما تحفظه من القرآن بصوتك. هو وسيلة مساعدة وليس بديلاً عن المعلم أو الشيخ.'],
+['📖','١. اختر السورة والآية','اضغط على اسم السورة، وستظهر آية واحدة. اضغط «التالية» للانتقال.'],
+['🎤','٢. اضغط الميكروفون واقرأ','اضغط الدائرة الخضراء ووافق عندما يسأل المتصفح. افتح الرابط من Chrome أو Safari وليس من داخل فيسبوك أو واتساب. إن لم يعمل، اضغط «الميكروفون لا يعمل؟».'],
+['✅','٣. راجع الكلمات','الكلمات الخضراء تم التعرف عليها. الكلمة الزرقاء 🎧 تحتاج أن تسمعها مع المعلّم، وتجد فيها الكلمة الصحيحة من المصحف.']];
 let i=0;const T=$('tour');
 function draw_(){$('tI').textContent=ST[i][0];$('tH').textContent=ST[i][1];$('tP').textContent=ST[i][2];$('tD').textContent=ST.map((_,k)=>k===i?'●':'○').join(' ');$('tN').textContent=i===ST.length-1?'ابدأ ✅':'التالي';$('tS').style.display=i===ST.length-1?'none':''}
 function open_(){i=0;draw_();T.classList.add('on')}
@@ -350,4 +357,35 @@ try{if(navigator.permissions&&navigator.permissions.query){navigator.permissions
 (function(){const e=$('env');if(!e)return;
  if(ENV.inapp){e.innerHTML='<b>⚠️ أنت تفتح التطبيق من داخل تطبيق آخر</b><div>الميكروفون قد لا يعمل هنا. افتح الرابط في <b>Chrome</b> (أندرويد) أو <b>Safari</b> (آيفون). اضغط «الميكروفون لا يعمل؟» للخطوات.</div>';e.style.display='block'}
  else if(ENV.ios&&ENV.standalone){e.innerHTML='<b>ℹ️ ملاحظة للآيفون</b><div>في النسخة المثبتة على الشاشة الرئيسية قد لا يعمل الميكروفون (أُبلغ عن هذا في بعض الأجهزة). إن لم يعمل، افتح الرابط من Safari مباشرة، أو اكتب بالأسفل.</div>';e.style.display='block'}})();
+
+(function(){
+const g=id=>document.getElementById(id),wrap=document.querySelector('.wrap')||document.body;
+const P=[0,1,2].map(i=>{const d=document.createElement('div');d.className='pn';d.id='pn'+i;return d});
+const mainCard=g('aya').closest('.card');let sib=g('prog').nextSibling;const rest=[];while(sib){if(sib.nodeType===1&&sib.tagName!=='SCRIPT')rest.push(sib);sib=sib.nextSibling}
+// home
+['topt','env','modes'].forEach(id=>P[0].appendChild(g(id)));
+const pick=document.createElement('div');pick.appendChild(g('chips'));pick.appendChild(g('sel').parentNode);P[0].appendChild(pick);
+// options details inside main card: from label of 'au' to label of 'rc'
+const first=g('au').closest('label'),last=g('rc').closest('label');
+const det=document.createElement('details');det.className='opt';det.innerHTML='<summary>⚙️ خيارات (الصوت، الحفظ، الرواية)</summary>';
+let n=first;const mv=[];while(n){mv.push(n);if(n===last)break;n=n.nextSibling}
+mv.forEach(x=>det.appendChild(x));mainCard.insertBefore(det,g('pa0'));
+const inst=g('inst');
+P[0].appendChild(mainCard);P[0].appendChild(g('wird'));
+P[0].appendChild(g('waqf'));P[0].appendChild(g('note'));
+// progress tab
+const h2=document.createElement('div');h2.className='top';h2.style.fontSize='22px';h2.textContent='تقدّمي';P[1].appendChild(h2);P[1].appendChild(g('prog'));
+// help tab
+const h3=document.createElement('div');h3.className='top';h3.style.fontSize='22px';h3.textContent='مساعدة';P[2].appendChild(h3);
+const mt=document.createElement('div');mt.className='card';mt.innerHTML='<b style="font-size:19px">الميكروفون لا يعمل؟</b><div class="small" style="margin:6px 0">افتح الرابط من Chrome أو Safari (وليس من داخل فيسبوك أو واتساب)، ثم اضغط الزر.</div><button class="btn go" id="hmt" type="button" style="min-height:54px">🔍 افحص الميكروفون</button>';P[2].appendChild(mt);
+P[2].appendChild(g('tourb').parentNode);P[2].appendChild(g('how'));P[2].appendChild(inst);
+// everything else after prog card -> help
+rest.forEach(x=>{if(!P.some(p=>p.contains(x))&&x.id!=='tour')P[2].appendChild(x)});
+P.forEach(p=>wrap.appendChild(p));
+const nav=document.createElement('div');nav.id='nav';nav.innerHTML='<button data-t="0"><i>🎤</i>الرئيسية</button><button data-t="1"><i>⭐</i>تقدّمي</button><button data-t="2"><i>❓</i>مساعدة</button>';document.body.appendChild(nav);
+window.showTab=function(k){P.forEach((p,i)=>p.classList.toggle('on',i===k));nav.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===k));window.scrollTo(0,0)};
+nav.onclick=e=>{const b=e.target.closest('button');if(b)showTab(+b.dataset.t)};
+g('hmt').onclick=()=>{showTab(0);showMicHelp('ask');g('mh').scrollIntoView({block:'center'})};
+inst.style.display=inst.style.display;showTab(0);
+})();
 </script></body></html>

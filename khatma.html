@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مخطط ختمة القرآن: وزّع المصحف على أيام رمضان أو أي مدة | ركن الحكايات والمرح</title>
+<meta name="description" content="مخطط ختمة القرآن الكريم: اختر عدد الأيام (30 يومًا لرمضان أو أي مدة) وتاريخ البداية، واحصل على جدول بصفحات كل يوم مع متابعة إنجازك. للطباعة، ويحفظ على جهازك فقط. مجانًا.">
+<link rel="canonical" href="https://rukn-hikayat.github.io/khatma.html">
+<meta property="og:title" content="مخطط ختمة القرآن | ركن الحكايات والمرح"><meta property="og:url" content="https://rukn-hikayat.github.io/khatma.html"><meta property="og:type" content="website">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box;margin:0}body{font-family:Rubik,Tahoma,sans-serif;background:#FFF3DC;color:#3B2418;line-height:1.9;text-align:center}h1,h2,.btn,.tg{font-family:"Baloo Bhaijaan 2",Rubik,Tahoma,sans-serif}header{background:linear-gradient(180deg,#2d3a6b,#4b3f8f);color:#fff;padding:20px 16px 28px;border-radius:0 0 30px 30px}header a{color:#fff;text-decoration:none;font-weight:600}h1{font-size:1.8rem;line-height:1.35;margin-top:6px}main{max-width:720px;margin:0 auto;padding:16px 12px 40px}p{margin:8px 0;color:#4a3328}h2{color:#F26B3A;font-size:1.3rem}
+.panel{background:#fff;border-radius:20px;padding:14px;box-shadow:0 6px 18px rgba(120,60,20,.14);margin:14px 0}.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}.tg{border:2px solid #4b3f8f;background:#fff;color:#4b3f8f;border-radius:999px;padding:6px 14px;min-height:42px;font-size:1rem;cursor:pointer}.tg.on{background:#4b3f8f;color:#fff}
+label{display:block;font-weight:600;margin-top:8px}input{border:2px solid #ccc;border-radius:12px;padding:8px;font:inherit;text-align:center;width:100%;max-width:240px}
+.stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.stats div{background:#FFF8E8;border-radius:14px;padding:6px 14px;min-width:100px}.stats b{display:block;font-size:1.6rem;font-family:"Baloo Bhaijaan 2",Rubik,sans-serif;color:#F26B3A;line-height:1.3}
+.bar{height:14px;border-radius:99px;background:#eee;overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;width:0;background:#1FA6A0;transition:width .3s}
+table{width:100%;border-collapse:collapse}th,td{border:1.5px solid #ddd;padding:6px;font-size:.95rem}th{background:#FFE9C7}tr.dn td{background:#E4F6F4;color:#1c7c77}td button{width:34px;height:34px;border-radius:50%;border:2px solid #1FA6A0;background:#fff;color:#1FA6A0;font-size:1.1rem;cursor:pointer}tr.dn td button{background:#1FA6A0;color:#fff}
+.btn{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:999px;font-size:1.05rem;font-weight:700;color:#fff;background:#1FA6A0;box-shadow:0 4px 0 rgba(0,0,0,.18);margin:10px auto;max-width:360px;border:0;cursor:pointer;width:100%;text-decoration:none}.btn.o{background:#F26B3A}.note{font-size:.88rem;color:#6b4a3a}
+@media print{body{background:#fff}header,.noprint{display:none!important}.panel{box-shadow:none}td button{border-color:#333;color:#fff}tr.dn td button{color:#000;background:#fff}tr.dn td button::after{content:"✓"}}
+</style></head><body>
+<header><a href="/">← ركن الحكايات والمرح</a><h1>مخطط ختمة القرآن</h1></header>
+<main>
+<div class="panel noprint"><h2>اختر مدة الختمة</h2><p class="note">المصحف المطبوع المعروف (مصحف المدينة برواية حفص) 604 صفحات. نقسمها على الأيام التي تختارها.</p>
+<div class="chips" id="ch"></div>
+<label for="dn">عدد الأيام</label><input type="number" id="dn" min="1" max="365" value="30" inputmode="numeric">
+<label for="sd">تاريخ البداية</label><input type="date" id="sd" value="2027-02-08">
+<p class="note">التاريخ المبدئي هو أول رمضان 1448 هـ المتوقع فلكيًا (الاثنين 8 فبراير 2027)، وغيّره حسب إعلان بلدك.</p></div>
+<div class="panel"><div class="stats"><div><b id="pd">0</b>صفحات اليوم</div><div><b id="pp">0</b>تقريبًا بعد كل صلاة</div><div><b id="dd">0</b>يوم منجز</div></div><div class="bar"><i id="br"></i></div><p id="msg" style="font-weight:700;color:#1FA6A0;min-height:28px"></p>
+<table><thead><tr><th>اليوم</th><th>التاريخ</th><th>الصفحات</th><th class="noprint">أنجزت</th></tr></thead><tbody id="tb"></tbody></table></div>
+<div class="noprint"><button class="btn" onclick="window.print()">اطبع الجدول</button><button class="btn o" id="rs" type="button">مسح الإنجاز</button></div>
+<p class="note noprint">يُحفظ إنجازك على هذا الجهاز فقط (داخل المتصفح)، ولا نرسله ولا نجمع أي بيانات. هذا مخطط تنظيمي فقط ولا يتضمن نص القرآن. الأفضل أن تُحدّد وردك بما يناسب طاقتك، ويمكنك استشارة أهل العلم في تقسيم الورد.</p>
+</main>
+<script>
+var T=604,K="rukn_khatma_v1",st={days:30,start:"2027-02-08",done:[]};
+try{var s=JSON.parse(localStorage.getItem(K)||"null");if(s&&s.days)st=s}catch(e){}
+function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
+var dn=document.getElementById('dn'),sd=document.getElementById('sd'),ch=document.getElementById('ch');
+[[7,"أسبوع"],[15,"١٥ يومًا"],[30,"٣٠ يومًا (رمضان)"],[60,"٦٠ يومًا"],[90,"٣ أشهر"]].forEach(function(p){var b=document.createElement('button');b.type='button';b.className='tg';b.textContent=p[1];b.onclick=function(){st.days=p[0];st.done=[];save();draw()};ch.appendChild(b)});
+dn.onchange=function(){var v=Math.max(1,Math.min(365,parseInt(dn.value)||30));st.days=v;st.done=[];save();draw()};
+sd.onchange=function(){if(sd.value){st.start=sd.value;save();draw()}};
+function fmt(i){var p=st.start.split('-'),d=new Date(+p[0],+p[1]-1,+p[2]+i);return d.toLocaleDateString('ar',{weekday:'short',day:'numeric',month:'short'})}
+function draw(){dn.value=st.days;sd.value=st.start;[].forEach.call(ch.children,function(b,i){b.className='tg'+([7,15,30,60,90][i]==st.days?' on':'')});
+var n=st.days,base=Math.floor(T/n),r=T%n,from=1,h='';
+for(var i=0;i<n;i++){var c=base+(i<r?1:0);if(c<1){h+='<tr><td>'+(i+1)+'</td><td>'+fmt(i)+'</td><td>—</td><td class="noprint"></td></tr>';continue}var to=from+c-1,dn_=st.done.indexOf(i)>-1;h+='<tr class="'+(dn_?'dn':'')+'"><td>'+(i+1)+'</td><td>'+fmt(i)+'</td><td>من '+from+' إلى '+to+' ('+c+')</td><td class="noprint"><button type="button" data-i="'+i+'" aria-label="أنجزت">✓</button></td></tr>';from=to+1}
+document.getElementById('tb').innerHTML=h;
+document.getElementById('pd').textContent=T/n>=1?Math.ceil(T/n):'أقل من صفحة';document.getElementById('pp').textContent=Math.ceil(Math.ceil(T/n)/5);
+var dc=st.done.length,pages=0,f=1;st.done.forEach(function(i){pages+=base+(i<r?1:0)});
+document.getElementById('dd').textContent=dc;document.getElementById('br').style.width=Math.min(100,Math.round(pages/T*100))+'%';
+document.getElementById('msg').textContent=pages>=T?'ما شاء الله! أتممت الختمة. تقبّل الله منك':pages>0?'أنجزت '+pages+' من '+T+' صفحة':''}
+document.getElementById('tb').onclick=function(e){var b=e.target.closest('button');if(!b)return;var i=+b.dataset.i,k=st.done.indexOf(i);if(k>-1)st.done.splice(k,1);else st.done.push(i);save();draw()};
+document.getElementById('rs').onclick=function(){if(confirm('هل تريد مسح الإنجاز؟')){st.done=[];save();draw()}};
+draw();
+</script></body></html>

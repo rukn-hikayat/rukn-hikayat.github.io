@@ -27,7 +27,7 @@
 var LT="ابتثجحخدذرزسشصضطظعغفقكلمنهوي".split("");var cur=0,col="#EE5F34",drawing=false,last=null,sz=0;
 var gd=document.getElementById('gd'),dr=document.getElementById('dr'),g=gd.getContext('2d'),c=dr.getContext('2d'),bd=document.getElementById('bd');
 var FONT='400 %spx "Noto Kufi Arabic",Tahoma,Arial,sans-serif';
-var SC={};function calcStem(h){var k=Math.round(h*0.48);if(SC[k])return SC[k];var t=document.createElement('canvas').getContext('2d');t.font=FONT.replace('%s',k);var m=t.measureText('ا');var w=Math.max(3,m.actualBoundingBoxLeft+m.actualBoundingBoxRight);if(document.fonts&&document.fonts.check('400 20px "Noto Kufi Arabic"'))SC[k]=w;return w}
+var SC={},FR=false;function calcStem(h){var k=Math.round(h*0.48);if(SC[k])return SC[k];var c=document.createElement('canvas');c.width=c.height=k*2;var t=c.getContext('2d');t.font=FONT.replace('%s',k);t.textAlign='center';t.fillStyle='#000';t.fillText('ا',k,k*1.3);var y=Math.round(k*1.3-k*0.3),d=t.getImageData(0,y,k*2,1).data,n=0;for(var i=3;i<d.length;i+=4)if(d[i]>128)n++;n=Math.max(3,n);if(FR)SC[k]=n;return n}
 function size(){var r=bd.getBoundingClientRect(),dpr=window.devicePixelRatio||1;sz=Math.round(r.width*dpr);gd.width=dr.width=sz;gd.height=dr.height=Math.round(r.height*dpr);}
 function guide(){g.clearRect(0,0,gd.width,gd.height);var h=gd.height;g.strokeStyle="#e6e6e6";g.lineWidth=2;g.setLineDash([10,10]);var y=h*0.6;g.beginPath();g.moveTo(0,y);g.lineTo(gd.width,y);g.stroke();g.setLineDash([]);
 g.font=FONT.replace('%s',Math.round(h*0.48));g.textAlign="center";g.textBaseline="alphabetic";g.fillStyle="#d9d9d9";g.fillText(LT[cur],gd.width/2,y+h*0.12*0);}
@@ -51,5 +51,5 @@ function go(i){cur=(i+LT.length)%LT.length;[].forEach.call(pk.children,function(
 var cs=["#EE5F34","#1FA6A0","#4b3f8f","#2e7d32"],cb=document.getElementById('cols');cs.forEach(function(k,i){var b=document.createElement('button');b.type='button';b.style.background=k;b.setAttribute('aria-label','لون');if(!i)b.className='on';b.onclick=function(){col=k;[].forEach.call(cb.children,function(x){x.className=''});b.className='on'};cb.appendChild(b)});
 document.getElementById('clr').onclick=reset;document.getElementById('nxt').onclick=function(){go(cur+1)};
 window.addEventListener('resize',function(){size();reset()});
-size();go(0);if(document.fonts&&document.fonts.load){document.fonts.load('400 40px "Noto Kufi Arabic"').then(function(){go(cur)})}
+size();go(0);if(document.fonts&&document.fonts.load){document.fonts.load('400 40px "Noto Kufi Arabic"').then(function(){FR=true;go(cur)})}
 </script></body></html>

@@ -270,7 +270,7 @@ function begin(){
   if(er==='no-speech'||er==='aborted')return; // not fatal: onend will restart while user has not stopped
   fatal=true;userStop=true;
   if(er==='audio-capture'&&mrec&&useRec){useRec=false;fatal=false;userStop=false;stopRec();$('ms').textContent='خطأ: '+er+' (ربما التسجيل والتعرف معاً). أعيد المحاولة بدون تسجيل...';return}
-  if(er==='network'||er==='language-not-supported')showMicHelp(er);$('ms').textContent='خطأ في التعرف على الكلام: '+er+(er==='not-allowed'||er==='service-not-allowed'?' (اسمح بالميكروفون من إعدادات المتصفح)':er==='network'?' (يحتاج إنترنت)':'')+'. يمكنك الكتابة بالأسفل.'};
+  if(er==='network'||er==='language-not-supported')showMicHelp(er);$('ms').textContent='تعذّر التعرف على الكلام ('+er+')'+(er==='not-allowed'||er==='service-not-allowed'?' (اسمح بالميكروفون من إعدادات المتصفح)':er==='network'?' (يحتاج إنترنت)':'')+'. يمكنك الكتابة بالأسفل.'};
  rec.onend=()=>{
   if(!userStop&&!segs.length&&Date.now()-t0<1500){quick++;if(quick>=3){if(cont){cont=false;quick=0;begin();return}userStop=true;$('ms').textContent='المتصفح أغلق الاستماع فوراً. (بدء:'+nStart+'، خطأ: '+(lastErr||'لا يوجد')+'). جرّب Chrome، أو اكتب ما قلته بالأسفل.';showMicHelp('closed');stopRec();on=false;$('mic').classList.remove('on');return}}
   if(!userStop&&restarts<40){restarts++;try{begin_();return}catch(e){}}
@@ -327,7 +327,7 @@ function stepsFor(k){const A='<li><b>أندرويد (Chrome):</b> اضغط عل�
  return ['🚫 المتصفح لا يسمح بالميكروفون','<li>اضغط «افحص الميكروفون» ووافق عند السؤال.</li>'+P+'<li>تأكد أن تطبيقاً آخر لا يستخدم الميكروفون الآن.</li>']}
 function showMicHelp(k){const m=$('mh');if(!m)return;const [t,l]=stepsFor(k);
  m.innerHTML='<b>'+t+'</b><ol>'+l+'</ol><div style="text-align:center"><button class="btn bigt2" id="mtest" type="button" style="background:#2e7d5b;color:#fff;font-size:17px;min-height:50px">🔍 افحص الميكروفون</button>'+(k==='inapp'?' <button class="btn" id="mcopy" type="button" style="min-height:50px">📋 انسخ الرابط</button>':'')+'</div><div id="mto" class="small" style="margin-top:8px;font-weight:bold;color:#111"></div><div class="small" style="margin-top:6px">وبعد السماح اضغط الميكروفون 🎤 مرة ثانية. وإن لم ينجح، يمكنك كحل احتياطي أن تضغط «أو اكتب».</div>';
- m.style.display='block';$('mtest').onclick=micTest;if($('mcopy'))$('mcopy').onclick=copyLink;if(k!=='ask')m.scrollIntoView({block:'center'})}
+ const sp_=$('mst');if(sp_&&k!=='ask'){sp_.className='mst';sp_.textContent='🔴 الميكروفون لا يعمل بعد. اتبع الخطوات بالأسفل'}m.style.display='block';$('mtest').onclick=micTest;if($('mcopy'))$('mcopy').onclick=copyLink;if(k!=='ask')m.scrollIntoView({block:'center'})}
 function copyLink(){const u=location.origin+location.pathname;const ok=()=>{$('mcopy').textContent='✅ تم النسخ'};if(navigator.clipboard)navigator.clipboard.writeText(u).then(ok).catch(()=>{$('mto').textContent='انسخ الرابط يدوياً: '+u});else $('mto').textContent='انسخ الرابط يدوياً: '+u}
 async function micTest(){const o=$('mto');if(on){o.textContent='أوقف الاستماع أولاً ثم افحص.';return}
  o.textContent='الخطوة 1: عندما يسأل المتصفح عن الميكروفون، اضغط «سماح»...';

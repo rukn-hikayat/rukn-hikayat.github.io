@@ -26,7 +26,7 @@ body{background:#f6f4ef;padding-bottom:84px}.top{background:transparent;color:#1
 .waqf{background:transparent;border:0;font-size:13px;color:#555;font-weight:normal;margin:6px 24px}.note{background:transparent;border:0;font-size:13px;color:#7a857f;text-align:center;padding:4px 24px}
 #nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #e3dfd3;z-index:40;padding:6px 0 8px}#nav button{flex:1;border:0;background:transparent;font:inherit;font-size:15px;color:#7a857f;padding:6px 0;min-height:52px}#nav button i{display:block;font-style:normal;font-size:22px;margin-bottom:2px}#nav button.on{color:#1f5d46;font-weight:bold}
 .top{font-size:22px!important;padding:14px 20px 2px!important}#chips{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:8px 14px 4px;scrollbar-width:none}#chips .chip{flex:0 0 auto;min-height:44px;font-size:17px;padding:8px 16px}.pn{display:none}.pn.on{display:block}.opt{margin:10px 0;text-align:right}.opt>summary{font-size:16px;color:#1f5d46;font-weight:bold;cursor:pointer;text-align:center;padding:8px}
-</style></head><body><div class="wrap">
+.nr{background:#eef5ff!important;color:#4a6d99!important;border:3px dashed #1f6fd1!important;font-weight:bold}.nrb{background:#eef5ff;border:2px dashed #1f6fd1;border-radius:12px;padding:10px;margin:8px 0;color:#0a3d7a;font-weight:bold;font-size:17px}</style></head><body><div class="wrap">
 <div class="tour" id="tour" role="dialog" aria-modal="true"><div class="tbox"><div class="ti" id="tI"></div><h2 id="tH"></h2><p id="tP"></p><div class="tdots" id="tD"></div><div class="tbtn"><button class="sk" id="tS" type="button">تخطي</button><button id="tN" type="button">التالي</button></div></div></div>
 <div class="top" id="topt">🌙 مراجعة التلاوة للأطفال</div>
 <div class="note" id="note">⚠️ هذا التطبيق وسيلة مساعدة للمراجعة فقط، وليس بديلاً عن المعلم أو الشيخ. اعرض تلاوتك على معلمك دائماً.</div>
@@ -92,7 +92,7 @@ $('bism').textContent=(sid!=='1'&&ai===0)?'بِسْمِ ٱللَّهِ ٱلرَ�
 $('prev').disabled=ai===0;$('next').disabled=ai===s.ayahs.length-1;$('res').innerHTML='';
 $('chips').innerHTML='';ids.forEach(k=>{const b=document.createElement('button');b.className='chip'+(k===sid?' on':'');b.textContent=QURAN[k].name.replace('سُورَةُ ','');b.onclick=()=>{sid=k;ai=0;draw()};$('chips').appendChild(b)})}
 $('prev').onclick=()=>{ai--;draw()};$('next').onclick=()=>{ai++;draw()};
-const LBL={ok:'🟩 أخضر: تم التعرف عليها',check:'🟦 أزرق 🎧: اسمع هنا'};
+const LBL={ok:'🟩 أخضر: تم التعرف عليها',check:'🟦 أزرق 🎧: اسمع هنا',nr:'🔹 منقّط: لم تُقرأ'};
 
 // alts: [{t:text, c:confidence 0..1 or 0/undefined if unknown}] best first.
 // Never accuses unless: confidence known >= 0.9 AND every alternative agrees the word is not there.
@@ -116,10 +116,10 @@ function judge(ayah,alts,exact){
   return {items,ok:items.filter(x=>x.status==='ok').length,total:best.total,unsure:items.filter(x=>x.status==='unsure').length};
 }
 
-function collapse(r){const items=r.items.filter(x=>x.status!=='extra').map(x=>({...x,status:x.status==='ok'?'ok':'check'}));
- return {items,ok:items.filter(x=>x.status==='ok').length,total:r.total,unsure:items.filter(x=>x.status==='check').length}}
-function score10(items,total,marked){let s=0,ex=0;items.forEach((x,i)=>{if(x.status==='extra'){ex++;return}if(marked&&marked.has(i))return;s+=x.status==='ok'?1:0.5});
-return Math.max(0,Math.min(10,Math.round(total?10*s/total:0)))}
+function collapse(r){const items=r.items.filter(x=>x.status!=='extra').map(x=>({...x,status:x.status==='ok'?'ok':'check',nr:!!x.nr||x.status==='missing'}));
+ return {items,ok:items.filter(x=>x.status==='ok').length,total:r.total,unsure:items.filter(x=>x.status==='check').length,nr:items.filter(x=>x.nr).length}}
+function score10(items,total,marked){let s=0,ex=0,fl=0;items.forEach((x,i)=>{if(x.status==='extra'){ex++;return}if(marked&&marked.has(i))return;if(x.status!=='ok')fl++;s+=x.status==='ok'?1:(x.nr?0:0.25)});
+return Math.max(0,Math.min(fl?9:10,Math.round(total?10*s/total:0)))}
 let cur=null,curUrl=null,curBlob=null;
 function setAudio(){const z=$('pa0');if(z&&curUrl){z.src=curUrl;z.style.display='block'}const a=$('pa');if(a&&curUrl){a.src=curUrl;a.style.display='block';const n=$('pn');if(n)n.textContent=''}}
 function check(heard){show(judge(QURAN[sid].ayahs[ai],[{t:tolerate(heard,sid,ai,ai),c:1}],true),heard)}
@@ -167,11 +167,12 @@ function rec_(upd){touchDay();logRev();wirdCheck(sid,ai);const o=load(),k=sid+':
 function adultize(){if(mode!=='a')return;const w=document.createTreeWalker($('res'),NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())n.nodeValue=n.nodeValue.replace(/ولي الأمر/g,'معلّمك').replace(/👨‍👩‍👧/g,'🧑')}
 function starsOf(sc){return sc>=9?'⭐⭐⭐':sc>=6?'⭐⭐':'⭐'}
 function show(r,heard){r=collapse(r);cur={r,marked:new Set()};let h='<div class="small">سمعتُ: '+(heard||'(لا شيء)')+'</div><div style="margin-top:6px" id="words">';
-r.items.forEach((x,i)=>{h+='<span class="w '+x.status+'" data-i="'+i+'">'+(x.ref||x.said)+'</span>'});
+r.items.forEach((x,i)=>{h+='<span class="w '+x.status+(x.nr?' nr':'')+'" data-i="'+i+'">'+(x.ref||x.said)+'</span>'});
 const pct=r.total?Math.round(100*r.ok/r.total):0;
-h+='</div><div style="margin-top:8px"><div class="small">'+r.ok+' من '+r.total+' كلمات تم التعرف عليها</div><div class="scr"><div style="font-size:30px;font-weight:bold" id="sc"></div><div class="small">تقدير تقريبي من 10 (للكلمات فقط، ويتغير إذا علّم ولي الأمر كلمة)</div></div><div class="kid" style="font-size:28px" id="stars"></div></div>';
-h+='<div class="expl"><b>كيف أقرأ هذه النتيجة؟</b><br>الكلمات المكتوبة هنا هي <b>نص الآية الصحيح من المصحف</b> (ليست ما قلتَه أنت). ما قلتَه يظهر في سطر «سمعتُ» بالأعلى. أي كلمة باللون <span class="bl">الأزرق 🎧</span> معناها: لم يلتقطها التطبيق أو سمع كلمة مختلفة، فاقرأ هذه الكلمة الصحيحة واسمع التسجيل مع المعلّم.</div>';h+='<div class="legend">'+Object.keys(LBL).map(k=>'<span class="'+k+'">'+LBL[k]+'</span>').join('')+'</div>';
-if(r.unsure)h+='<div class="warn">🎧 '+r.unsure+' كلمة قد تحتاج استماعاً. قد تكون كلمة ناقصة أو مختلفة، وقد تكون قراءة أخرى صحيحة (رواية غير حفص)، وقد يكون السبب أن التعرف على الصوت لم يلتقطها. لا يمكن للتطبيق أن يحكم. اسمع هذا الموضع مع ولي الأمر.</div>';
+h+='</div><div style="margin-top:8px">'+(r.nr&&r.nr===r.total?'<div class="nrb">الآية كاملة لم تُقرأ</div>':'<div class="small">'+r.ok+' من '+r.total+' كلمات تم التعرف عليها'+(r.nr?' • '+r.nr+' كلمة لم تُقرأ':'')+'</div>')+'<div class="scr"><div style="font-size:30px;font-weight:bold" id="sc"></div><div class="small">تقدير تقريبي من 10 (للكلمات فقط، ويتغير إذا علّم ولي الأمر كلمة)</div></div><div class="kid" style="font-size:28px" id="stars"></div></div>';
+h+='<div class="expl"><b>كيف أقرأ هذه النتيجة؟</b><br>الكلمات المكتوبة هنا هي <b>نص الآية الصحيح من المصحف</b> (ليست ما قلتَه أنت). ما قلتَه يظهر في سطر «سمعتُ» بالأعلى. أي كلمة باللون <span class="bl">الأزرق 🎧</span> معناها: سمع التطبيق كلمة مختلفة. والكلمة <b>المنقّطة 🔹</b> معناها: لم أسمعها في تلاوتك (تُركت، أو لم يلتقطها التطبيق). اقرأها مرة أخرى، واسمع التسجيل مع المعلّم.'+(r.nr?'<br><b>تم احتساب الكلمات التي لم تُقرأ في التقدير.</b>':'')+'</div>';h+='<div class="legend">'+Object.keys(LBL).map(k=>'<span class="'+k+'">'+LBL[k]+'</span>').join('')+'</div>';
+if(r.nr)h+='<div class="warn">🔹 '+(r.nr===r.total?'لم أسمع هذه الآية في تلاوتك.':r.nr+' كلمة لم أسمعها في تلاوتك.')+' قد تكون تُركت، وقد يكون التعرف على الصوت لم يلتقطها. اقرأها مرة أخرى.</div>';
+if(r.unsure-(r.nr||0)>0)h+='<div class="warn">🎧 '+(r.unsure-(r.nr||0))+' كلمة سمعتُ فيها شيئاً مختلفاً. قد يكون ذلك خطأً، وقد تكون قراءة أخرى صحيحة (رواية غير حفص)، وقد يكون التعرف على الصوت غير دقيق. اسمع هذا الموضع مع معلّمك.</div>';
 h+=varNote(sid,ai);
 h+='<div class="small" style="margin-top:6px">التطبيق مساعد وليس حَكَماً: يشير فقط إلى مواضع قد تحتاج استماعاً (كلمة ناقصة أو مختلفة). لا يفحص الحركات ولا التجويد.</div>'+QNOTE;
 h+='<div class="pv"><b>👨‍👩‍👧 مراجعة ولي الأمر</b><div class="small">استمع للتسجيل عند المواضع المشار إليها 🎧، واضغط على أي كلمة لتعليمها إذا سمعتَ فيها ما يحتاج إلى مراجعة مع المعلم (اضغط مرة ثانية للإلغاء).</div>';
@@ -233,13 +234,18 @@ function finishAuto(){const text=fullText();
  for(let k=s0;k<=last;k++){const items=a.r.items.filter(x=>x.idx>=0&&a.B.map[x.idx]===k);const total=items.length;
   const rr=collapse({items,total});const sc=score10(rr.items,total,null);
   summ.rows.push({k,rr,sc,total});
-  const o=load(),key=sid+':'+(k+1);o[key]=Object.assign({tries:0},o[key],{tries:(o[key]&&o[key].tries||0)+1,auto:total?Math.round(100*rr.ok/total):0,score:sc});save(o)}
- touchDay();summ.rows.forEach(x=>wirdCheck(sid,x.k));prog();$('ms').textContent='تم. هذا ملخص التلاوة.';renderSumm();speakReview(reviewText(summ.rows.map(x=>({k:x.k,items:x.rr.items})),last,last<summ.end-1))}
-function renderSumm(){const S=QURAN[sid];let h='<div class="small">سمعتُ: '+summ.text+'</div><div style="margin:8px 0"><b>ملخص التلاوة</b>: من الآية '+(summ.rows[0].k+1)+' إلى الآية '+(summ.last+1)+'</div>';
- summ.rows.forEach((x,i)=>{h+='<div class="card" style="margin:6px 0;padding:10px"><div class="small">الآية '+(x.k+1)+' • '+x.rr.ok+' من '+x.total+' كلمات تم التعرف عليها <span class="scr"> • تقدير تقريبي '+x.sc+' من 10</span> <span class="kid">'+starsOf(x.sc)+'</span></div><div>'+x.rr.items.map(w=>'<span class="w '+w.status+'">'+w.ref+'</span>').join('')+'</div><button class="btn" data-i="'+i+'">👨‍👩‍👧 مراجعة ولي الأمر</button></div>'});
- if(summ.last<summ.end-1)h+='<div class="small">توقفت القراءة عند الآية '+(summ.last+1)+'. الآيات التالية لم تُقرأ ولم تُحتسب. قد يكون السبب أيضاً أن التعرف على الصوت لم يلتقطها.</div>';
+  if(total&&rr.nr===total)continue;const o=load(),key=sid+':'+(k+1);o[key]=Object.assign({tries:0},o[key],{tries:(o[key]&&o[key].tries||0)+1,auto:total?Math.round(100*rr.ok/total):0,score:sc});save(o)}
+ if(summ.rows.some(x=>!(x.total&&x.rr.nr===x.total)))touchDay();summ.rows.forEach(x=>{if(!(x.total&&x.rr.nr===x.total))wirdCheck(sid,x.k)});prog();$('ms').textContent='تم. هذا ملخص التلاوة.';renderSumm();speakReview(reviewText(summ.rows.map(x=>({k:x.k,items:x.rr.items})),last,last<summ.end-1))}
+function renderSumm(){const S=QURAN[sid];const isAll=x=>x.total&&x.rr.nr===x.total;let h='<div class="small">سمعتُ: '+summ.text+'</div><div style="margin:8px 0"><b>ملخص التلاوة</b>: من الآية '+(summ.rows[0].k+1)+' إلى الآية '+(summ.last+1)+'</div>';
+ let tail=0;for(let k=summ.last+1;k<summ.end;k++)tail+=normAr(S.ayahs[k]).split(' ').filter(Boolean).length;const okA=summ.rows.reduce((n,x)=>n+x.rr.ok,0),totA=summ.rows.reduce((n,x)=>n+x.total,0)+tail;
+ h+='<div class="small" style="margin:4px 0">المجموع: <b>'+okA+' من '+totA+'</b> كلمة تم التعرف عليها'+(totA-okA?' • '+(totA-okA)+' كلمة تحتاج مراجعة أو لم تُقرأ':'')+'</div>';
+ const full=summ.rows.filter(isAll).map(x=>x.k+1),part=summ.rows.filter(x=>!isAll(x)&&x.rr.nr).length;
+ if(full.length)h+='<div class="nrb">🔹 '+(full.length>1?'آيات كاملة لم تُقرأ: ':'آية كاملة لم تُقرأ: ')+full.join('، ')+'. تم احتسابها في التقدير.</div>';
+ const pw=summ.rows.filter(x=>!isAll(x)).reduce((n,x)=>n+(x.rr.nr||0),0);if(pw)h+='<div class="nrb">🔹 '+(pw===1?'كلمة واحدة لم تُقرأ':pw===2?'كلمتان لم تُقرأ':pw+' كلمات لم تُقرأ')+' (منقّطة بالأزرق). تم احتسابها في التقدير.</div>';
+ summ.rows.forEach((x,i)=>{const all=isAll(x);h+='<div class="card" style="margin:6px 0;padding:10px"><div class="small">الآية '+(x.k+1)+' • '+(all?'<b>آية كاملة لم تُقرأ</b>':x.rr.ok+' من '+x.total+' كلمات تم التعرف عليها'+(x.rr.nr?' • '+x.rr.nr+' لم تُقرأ':'')+' <span class="scr"> • تقدير تقريبي '+x.sc+' من 10</span> <span class="kid">'+starsOf(x.sc)+'</span>')+'</div><div>'+x.rr.items.map(w=>'<span class="w '+w.status+(w.nr?' nr':'')+'">'+w.ref+'</span>').join('')+'</div>'+(all?'':'<button class="btn" data-i="'+i+'">👨‍👩‍👧 مراجعة ولي الأمر</button>')+'</div>'});
+ if(summ.last<summ.end-1)h+='<div class="nrb">🔹 توقفت القراءة عند الآية '+(summ.last+1)+'. الآيات من '+(summ.last+2)+' إلى '+summ.end+' لم تُقرأ، وقد احتُسبت في المجموع. وقد يكون السبب أن التعرف على الصوت لم يلتقطها.</div>';
  else if(summ.end<S.ayahs.length)h+='<div class="small">انتهت هذه الجلسة عند الآية '+summ.end+'. اضغط على الميكروفون وأكمل من الآية التالية.</div>';
- h+='<div class="small" style="margin-top:6px">التطبيق مساعد وليس حَكَماً: 🎧 يعني كلمة قد تحتاج استماعاً، وقد تكون ناقصة أو مختلفة (وقد تكون قراءة أخرى صحيحة) أو لم يلتقطها التعرف.</div>'+QNOTE;
+ h+='<div class="small" style="margin-top:6px">التطبيق مساعد وليس حَكَماً: 🔹 كلمة لم أسمعها، و🎧 كلمة سمعتُ فيها شيئاً مختلفاً (وقد تكون قراءة أخرى صحيحة). لا يفحص الحركات ولا التجويد.</div>'+QNOTE;
  $('res').innerHTML=h;adultize();
  document.querySelectorAll('#res button[data-i]').forEach(b=>b.onclick=()=>{const x=summ.rows[+b.dataset.i];ai=x.k;draw();window._nosp=1;show({items:x.rr.items,ok:x.rr.ok,total:x.total,unsure:x.rr.unsure},summ.text);window._nosp=0;
   const bb=document.createElement('button');bb.className='btn';bb.textContent='◀ العودة إلى الملخص';bb.onclick=()=>renderSumm();$('res').insertBefore(bb,$('res').firstChild)})}
@@ -255,10 +261,13 @@ function doSpeak(t,test){if(!('speechSynthesis' in window)){$('spn').textContent
   if(!speechSynthesis.getVoices().length){let done=false;const f=()=>{if(!done){done=true;go()}};speechSynthesis.onvoiceschanged=f;setTimeout(f,700)}else go()}catch(e){$('spn').textContent='تعذّرت القراءة بالصوت. اقرأ المراجعة على الشاشة.'}}
 function speakReview(t){lastSpeech=t;if($('sp').checked&&!on)doSpeak(t)}
 function reviewText(rows,last,stoppedEarly){const parts=[];let any=false;
- rows.forEach(x=>{const ws=x.items.filter(w=>w.status==='check').map(w=>w.ref||w.said).filter(Boolean).slice(0,6);
-  if(ws.length){any=true;parts.push('في الآية رقم '+(x.k+1)+'، استمع مرة أخرى إلى '+(ws.length>1?'الكلمات: ':'كلمة: ')+ws.join('، '))}});
- let t=any?'انتهت المراجعة. هذه مواضع تحتاج استماعاً مرة أخرى، وقد يكون السبب أن التطبيق لم يلتقطها. '+parts.join('. ')+'.':'انتهت المراجعة. سمعتُ كل الكلمات. أحسنت، وما زال الأفضل أن تعرض تلاوتك على معلمك.';
- if(stoppedEarly)t+=' توقفت القراءة عند الآية رقم '+(last+1)+'.';return t}
+ rows.forEach(x=>{const tot=x.items.length,nrw=x.items.filter(w=>w.nr),dw=x.items.filter(w=>w.status==='check'&&!w.nr).map(w=>w.ref||w.said).filter(Boolean).slice(0,6);
+  if(tot&&nrw.length===tot){any=true;parts.push('الآية رقم '+(x.k+1)+' لم تُقرأ');return}
+  if(nrw.length){any=true;parts.push('في الآية رقم '+(x.k+1)+' لم أسمع '+(nrw.length===1?'كلمة':nrw.length===2?'كلمتين':nrw.length+' كلمات'))}
+  if(dw.length){any=true;parts.push('في الآية رقم '+(x.k+1)+' استمع مرة أخرى إلى '+(dw.length>1?'الكلمات: ':'كلمة: ')+dw.join('، '))}});
+ const okTxt=(rows.length>1?'سمعتُ كل الكلمات في الآيات التي قرأتها.':'سمعتُ كل كلمات الآية.');
+ let t=any?'انتهت المراجعة. هذه المواضع تحتاج مراجعة: '+parts.join('. ')+'. وقد يكون السبب أن التطبيق لم يلتقطها.':(stoppedEarly?'الآيات التي قرأتها لا ينقصها شيء.':okTxt+' بارك الله فيك. وما زال الأفضل أن تعرض تلاوتك على معلمك.');
+ if(stoppedEarly)t+=' توقفت القراءة عند الآية رقم '+(last+1)+'، والآيات بعدها لم تُقرأ.';return t}
 if('speechSynthesis' in window){try{speechSynthesis.onvoiceschanged=()=>{}}catch(e){}}
 function fullText(){return segs.map(s=>s[0].t).join(' ').trim()}
 function finish(){stopRec();on=false;$('mic').classList.remove('on');if(auto&&summ!==undefined&&auto===true&&s0!==null)return finishAuto();

@@ -44,7 +44,7 @@ var a=x.getImageData(0,0,w,h).data,b=c.getImageData(0,0,w,h).data,tot=0,hit=0,ou
 for(var i=3;i<a.length;i+=64){var ga=a[i]>100,da=b[i]>100;if(ga){tot++;if(da)hit++}if(da){ink++;if(!ga)out++}}
 var cov=tot?hit/tot:0,msg=document.getElementById('msg');
 if(ink<20){msg.textContent="";return}
-if(cov>0.5&&out<ink*0.6)msg.textContent="أحسنت! حرف جميل";else if(cov>0.25)msg.textContent="كمّل على الحرف لحد آخره";else msg.textContent="ارسم فوق الحرف الرمادي"}
+if(cov>0.33&&out<ink*0.7)msg.textContent="أحسنت! حرف جميل";else if(cov>0.12)msg.textContent="كمّل على الحرف لحد آخره";else msg.textContent="ارسم فوق الحرف الرمادي"}
 var pk=document.getElementById('pk');LT.forEach(function(l,i){var b=document.createElement('button');b.className='lb';b.type='button';b.textContent=l;b.onclick=function(){go(i)};pk.appendChild(b)});
 function go(i){cur=(i+LT.length)%LT.length;[].forEach.call(pk.children,function(b,k){b.className='lb'+(k==cur?' on':'')});reset()}
 var cs=["#EE5F34","#1FA6A0","#4b3f8f","#2e7d32"],cb=document.getElementById('cols');cs.forEach(function(k,i){var b=document.createElement('button');b.type='button';b.style.background=k;b.setAttribute('aria-label','لون');if(!i)b.className='on';b.onclick=function(){col=k;[].forEach.call(cb.children,function(x){x.className=''});b.className='on'};cb.appendChild(b)});

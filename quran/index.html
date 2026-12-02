@@ -122,11 +122,22 @@ function renderWird(){const w=$('wird');if(!w)return;const [k,i]=wirdToday(),don
  if($('wo'))$('wo').onclick=()=>{sid=k;ai=i;$('res').innerHTML='';draw();rev=true;hideAya();window.scrollTo(0,$('info').offsetTop-20)};
  if($('wd'))$('wd').onclick=markWird}
 function wirdCheck(k,i){if(mode==='k'&&!wirdDone()){const [a,b]=wirdToday();if(a===k&&b===i)markWird()}}
+function weekSummary(o){let m={};try{m=JSON.parse(localStorage.getItem('qr_kids_meta')||'{}')}catch(e){}
+ const f=x=>x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate();const set=new Set(m.days||[]);let days=0,rev=0;const d=new Date();
+ for(let i=0;i<7;i++){const k=f(d);if(set.has(k))days++;rev+=(m.log&&m.log[k])||0;d.setDate(d.getDate()-1)}
+ const T=m.teacher||{},tn=Object.keys(T).filter(s=>QURAN[s]).map(s=>QURAN[s].name.replace('سُورَةُ ',''));
+ const w={};Object.keys(o).forEach(k=>(o[k].marked||[]).forEach(x=>w[x]=1));const wl=Object.keys(w).slice(0,8);
+ const lines=['📅 ملخص أسبوع الطفل (مراجعة التلاوة)','أيام القراءة: '+days+' من 7','عدد المراجعات: '+rev];
+ if(tn.length)lines.push('سمّعها على المعلم: '+tn.join('، '));
+ if(wl.length)lines.push('كلمات للمراجعة: '+wl.join('، '));
+ lines.push('تنبيه: التطبيق وسيلة مساعدة وليس بديلاً عن المعلم.');
+ return lines.join('\n')}
 function teacherGet(){try{return JSON.parse(localStorage.getItem('qr_kids_meta')||'{}').teacher||{}}catch(e){return{}}}
 function teacherSet(sid_,on){try{const m=JSON.parse(localStorage.getItem('qr_kids_meta')||'{}');m.teacher=m.teacher||{};if(on)m.teacher[sid_]=dayKey();else delete m.teacher[sid_];localStorage.setItem('qr_kids_meta',JSON.stringify(m))}catch(e){}prog()}
 function touchDay(){if(mode!=='k')return;try{const f=x=>x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate();const m=JSON.parse(localStorage.getItem('qr_kids_meta')||'{}');m.days=m.days||[];const t=f(new Date());if(!m.days.includes(t)){m.days.push(t);m.days=m.days.slice(-60)}localStorage.setItem('qr_kids_meta',JSON.stringify(m))}catch(e){}}
 function streakInfo(){try{const f=x=>x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate();const m=JSON.parse(localStorage.getItem('qr_kids_meta')||'{}');const set=new Set(m.days||[]);let n=0;const d=new Date();if(!set.has(f(d)))d.setDate(d.getDate()-1);while(set.has(f(d))){n++;d.setDate(d.getDate()-1)}return n}catch(e){return 0}}
-function rec_(upd){touchDay();wirdCheck(sid,ai);const o=load(),k=sid+':'+(ai+1);o[k]=Object.assign({tries:0},o[k],upd);save(o);prog()}
+function logRev(){if(mode!=='k')return;try{const m=JSON.parse(localStorage.getItem('qr_kids_meta')||'{}');m.log=m.log||{};const t=dayKey();m.log[t]=(m.log[t]||0)+1;const ks=Object.keys(m.log);if(ks.length>60)delete m.log[ks[0]];localStorage.setItem('qr_kids_meta',JSON.stringify(m))}catch(e){}}
+function rec_(upd){touchDay();logRev();wirdCheck(sid,ai);const o=load(),k=sid+':'+(ai+1);o[k]=Object.assign({tries:0},o[k],upd);save(o);prog()}
 function adultize(){if(mode!=='a')return;const w=document.createTreeWalker($('res'),NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())n.nodeValue=n.nodeValue.replace(/ولي الأمر/g,'معلّمك').replace(/👨‍👩‍👧/g,'🧑')}
 function starsOf(sc){return sc>=9?'⭐⭐⭐':sc>=6?'⭐⭐':'⭐'}
 function show(r,heard){r=collapse(r);cur={r,marked:new Set()};let h='<div class="small">سمعتُ: '+(heard||'(لا شيء)')+'</div><div style="margin-top:6px" id="words">';
@@ -152,6 +163,7 @@ function prog(){const o=load(),ks=Object.keys(o),ad=mode==='a';
   if(ks.some(k=>typeof o[k].score==='number'&&o[k].score>=9))B.push('⭐ ثلاث نجوم');if(Object.keys(teacherGet()).length)B.push('🎓 سمّعتُ على المعلم');
   Object.keys(QURAN).forEach(s=>{const n=QURAN[s].ayahs.length;let c=0;for(let a=1;a<=n;a++){const e=o[s+':'+a];if(e&&typeof e.score==='number'&&e.score>=7)c++}if(c===n)B.push('🏅 أتممتَ '+QURAN[s].name.replace('سُورَةُ ',''))});
   if(B.length)h+='<div>'+B.map(x=>'<span class="bdg">'+x+'</span>').join('')+'</div>';else h+='<div class="small">اقرأ لتحصل على أول شارة 🌱</div>'}
+ if(!ad&&ks.length){const W=weekSummary(o);h+='<div class="pv" style="margin-top:10px"><b>📅 ملخص الأسبوع لولي الأمر</b><div class="small" style="white-space:pre-line;margin:6px 0;color:#222">'+W.replace(/</g,'&lt;')+'</div><button class="btn" type="button" id="wsh">📤 شارك الملخص مع المعلم</button></div>'}
  if(!ks.length)h+='<div class="small" style="margin-top:8px">لا توجد مراجعات بعد. سيظهر هنا ما تسجله.</div>';
  else{const by={};ks.forEach(k=>{const [s]=k.split(':');(by[s]=by[s]||[]).push(o[k])});
   Object.keys(by).filter(s=>QURAN[s]).sort((a,b)=>a-b).forEach(s=>{const a=by[s],tot=QURAN[s].ayahs.length;const g=a.filter(x=>x.verdict==='good').length,rd=a.filter(x=>x.verdict==='redo').length;
@@ -167,6 +179,7 @@ function prog(){const o=load(),ks=Object.keys(o),ad=mode==='a';
  $('prog').innerHTML=h;
  document.querySelectorAll('#prog .g[data-a]').forEach(e=>e.onclick=()=>{sid=e.dataset.s;ai=+e.dataset.a-1;rev=false;draw();window.scrollTo(0,0)});
  document.querySelectorAll('#prog .tchr').forEach(e=>e.onclick=()=>teacherSet(e.dataset.s,!e.dataset.u));
+ if($('wsh'))$('wsh').onclick=()=>{const t=weekSummary(load());if(navigator.share){navigator.share({text:t}).catch(()=>{})}else if(navigator.clipboard){navigator.clipboard.writeText(t).then(()=>{$('wsh').textContent='✅ تم النسخ'}).catch(()=>{$('wsh').textContent='انسخ النص من الأعلى'})}else{$('wsh').textContent='انسخ النص من الأعلى'}};
  if($('clr'))$('clr').onclick=()=>{if($('clr').dataset.s){try{localStorage.removeItem(KEY);if(mode==='k')localStorage.removeItem('qr_kids_meta')}catch(e){}prog()}else{$('clr').dataset.s=1;$('clr').textContent='اضغط مرة أخرى للتأكيد'}}}
 $('chk').onclick=()=>{curUrl=null;check($('ta').value)};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,on=false,userStop=false,segs=[],useRec=false,auto=true,s0=0,restarts=0,lastRes=0,fatal=false,cont=true,quick=0,t0=0,lastErr='',nStart=0;

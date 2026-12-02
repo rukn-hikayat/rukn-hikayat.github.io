@@ -4,7 +4,7 @@
 <meta name="description" content="واجب تتبع الحروف: اختر عدة حروف أو حرفًا واحدًا، وتتبّعه صفًا بعد صف على الشاشة بإصبعك أو بالقلم. مجانًا وبدون تسجيل.">
 <link rel="canonical" href="https://rukn-hikayat.github.io/trace-practice.html">
 <meta property="og:title" content="واجب التتبع | ركن الحكايات والمرح"><meta property="og:url" content="https://rukn-hikayat.github.io/trace-practice.html"><meta property="og:type" content="website">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&family=Rubik:wght@400;600&family=Noto+Kufi+Arabic:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&family=Rubik:wght@400;600&family=Tajawal:wght@400&display=swap" rel="stylesheet">
 <style>*{box-sizing:border-box;margin:0}body{font-family:Rubik,Tahoma,sans-serif;background:#FFF3DC;color:#3B2418;line-height:1.8;text-align:center}h1,h2,.btn,.lb,.tg{font-family:"Baloo Bhaijaan 2",Rubik,Tahoma,sans-serif}header{background:linear-gradient(180deg,#F58A3C,#EE5F34);color:#fff;padding:18px 16px 22px;border-radius:0 0 30px 30px}header a{color:#fff;text-decoration:none;font-weight:600}h1{font-size:1.7rem;line-height:1.35;margin-top:6px}main{max-width:720px;margin:0 auto;padding:14px 12px 60px}p{margin:8px 0;color:#6b4a3a}
 .panel{background:#fff;border-radius:18px;padding:12px;box-shadow:0 6px 18px rgba(120,60,20,.14);margin:12px 0}.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tg{border:2px solid #1FA6A0;background:#fff;color:#1FA6A0;border-radius:999px;min-height:44px;font-size:1.05rem;cursor:pointer;font-weight:700}.tg.on{background:#1FA6A0;color:#fff}
 .pick{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:10px 0}.lb{background:#fff;border:2px solid #F58A3C;border-radius:12px;font-size:1.5rem;color:#EE5F34;min-height:44px;cursor:pointer}.lb.on{background:#F26B3A;color:#fff}
@@ -29,14 +29,14 @@
 <p class="small">مفيش أي تسجيل أو حفظ لبيانات. رسمك بيفضل على جهازك وبس.</p>
 </main>
 <script>
-var LT="ابتثجحخدذرزسشصضطظعغفقكلمنهوي".split(""),mode=1,sel=["ا","ب","ت","ث"],rows=0,writing=true,cells=[],FONT='400 %spx "Noto Kufi Arabic",Tahoma,Arial,sans-serif',COL="#EE5F34";
+var LT="ابتثجحخدذرزسشصضطظعغفقكلمنهوي".split(""),mode=1,sel=["ا","ب","ت","ث"],rows=0,writing=true,cells=[],FONT='400 %spx "Tajawal",Tahoma,Arial,sans-serif',COL="#EE5F34";
 var pk=document.getElementById('pk');
 function drawPick(){pk.innerHTML='';LT.forEach(function(l){var b=document.createElement('button');b.type='button';b.className='lb'+(sel.indexOf(l)>-1?' on':'');b.textContent=l;b.onclick=function(){var i=sel.indexOf(l);if(mode==2){sel=[l]}else if(i>-1){if(sel.length>1)sel.splice(i,1)}else if(sel.length<4){sel.push(l)}drawPick()};pk.appendChild(b)})}
 function setMode(m){mode=m;document.getElementById('m1').className='tg'+(m==1?' on':'');document.getElementById('m2').className='tg'+(m==2?' on':'');if(m==2)sel=[sel[0]];document.getElementById('hint').textContent=m==1?'اختر من ١ إلى ٤ حروف. كل حرف في عمود، ويتكرر لأسفل.':'اختر حرفًا واحدًا، وهو يتكرر لأسفل الصفحة.';drawPick()}
 document.getElementById('m1').onclick=function(){setMode(1)};document.getElementById('m2').onclick=function(){setMode(2)};
 function cols(){return mode==1?sel.length:2}
 function cellLetter(i){return mode==1?sel[i%sel.length]:sel[0]}
-var SC={},FR=false;function calcStem(h){var k=Math.round(h*0.48);if(SC[k])return SC[k];var c=document.createElement('canvas');c.width=c.height=k*2;var t=c.getContext('2d');t.font=FONT.replace('%s',k);t.textAlign='center';t.fillStyle='#000';t.fillText('ا',k,k*1.3);var y=Math.round(k*1.3-k*0.3),d=t.getImageData(0,y,k*2,1).data,n=0;for(var i=3;i<d.length;i+=4)if(d[i]>128)n++;n=Math.max(3,n);if(FR)SC[k]=n;return n}
+var SC={},FR=false;function calcStem(h){var k=Math.round(h*0.48);if(SC[k])return SC[k];var c=document.createElement('canvas');c.width=c.height=k*2;var t=c.getContext('2d');t.font=FONT.replace('%s',k);t.textAlign='center';t.fillStyle='#000';t.fillText('ا',k,k*1.3);var y=Math.round(k*1.3-k*0.3),d=t.getImageData(0,y,k*2,1).data,n=0;for(var i=3;i<d.length;i+=4)if(d[i]>128)n++;n=Math.max(3,Math.round(n*0.85));if(FR)SC[k]=n;return n}
 function guide(c){var g=c.g.getContext('2d'),w=c.g.width,h=c.g.height;g.clearRect(0,0,w,h);g.strokeStyle="#e6e6e6";g.lineWidth=2;g.setLineDash([8,8]);g.beginPath();g.moveTo(0,h*0.6);g.lineTo(w,h*0.6);g.stroke();g.setLineDash([]);g.font=FONT.replace('%s',Math.round(h*0.48));g.textAlign="center";g.fillStyle="#d9d9d9";g.fillText(c.l,w/2,h*0.6)}
 function mk(i){var d=document.createElement('div');d.className='cell';var g=document.createElement('canvas'),r=document.createElement('canvas');r.className='dr';d.appendChild(g);d.appendChild(r);var ok=document.createElement('span');ok.className='ok';ok.textContent='✓';d.appendChild(ok);document.getElementById('gr').appendChild(d);
 var c={d:d,g:g,r:r,l:cellLetter(i),x:r.getContext('2d'),on:false,last:null,done:false};cells.push(c);size(c);guide(c);
@@ -59,5 +59,5 @@ document.getElementById('cl').onclick=function(){cells.forEach(function(c){c.x.c
 function wmode(w){writing=w;document.getElementById('wr').className='tg'+(w?' on':'');document.getElementById('sc').className='tg'+(w?'':' on');document.body.className=w?'':'scroll'}
 document.getElementById('wr').onclick=function(){wmode(true)};document.getElementById('sc').onclick=function(){wmode(false)};
 drawPick();
-if(document.fonts&&document.fonts.load){document.fonts.load('400 40px "Noto Kufi Arabic"').then(function(){FR=true;cells.forEach(guide)})}
+if(document.fonts&&document.fonts.load){document.fonts.load('400 40px "Tajawal"').then(function(){FR=true;cells.forEach(guide)})}
 </script></body></html>

@@ -23,6 +23,7 @@ textarea{width:92%;font:inherit;font-size:18px;border:1px solid #bcd;border-radi
 <div class="top" id="topt">🌙 مراجعة التلاوة للأطفال</div>
 <div class="note" id="note">⚠️ هذا التطبيق وسيلة مساعدة للمراجعة فقط، وليس بديلاً عن المعلم أو الشيخ. اعرض تلاوتك على معلمك دائماً.</div>
 <div class="waqf" id="waqf">وقف لله على روح والدي شحاته إبراهيم الشرقاوي، وأمواتنا وأموات المسلمين</div>
+<div id="env" class="mh" style="display:none;margin:8px 12px"></div>
 <div style="text-align:center;margin:8px"><button class="btn" id="tourb" type="button" style="font-size:16px;min-height:48px">👋 جولة سريعة: كيف أستخدم التطبيق؟</button></div>
 <div class="chips" id="modes"><button class="chip on" id="mk">👧 الأطفال</button><button class="chip" id="ma">🧑 الكبار (مبتدئون)</button></div>
 <details id="how" class="card" style="margin:8px 12px;padding:10px" open><summary style="font-size:19px"><b>كيف أستخدم التطبيق؟ (4 خطوات)</b></summary><ol id="hol" style="margin:8px 0;padding-right:22px;line-height:2;font-size:18px"><li>اختر السورة من الأزرار.</li><li>اضغط على الميكروفون 🎤 ووافق عند سؤال المتصفح.</li><li>اقرأ الآية بصوت واضح، ثم اضغط الميكروفون للإيقاف.</li><li>تظهر المراجعة: الكلمات التي عليها 🎧 يسمعها الطفل مع ولي الأمر.</li></ol><div class="small">📱 افتح الرابط من متصفح <b>كروم (Chrome)</b>، فهو الأفضل لفهم الصوت. التعرف على الكلام قد يرسل الصوت إلى شركة المتصفح (انظر تنبيه الخصوصية أدناه).</div><div class="small" style="margin-top:4px">لفتحه كتطبيق على الهاتف: في كروم اضغط ⋮ ثم «إضافة إلى الشاشة الرئيسية». على الكمبيوتر: اضغط زر «تثبيت التطبيق» (أو أيقونة التثبيت في شريط العنوان في كروم أو إيدج) ليظهر على سطح المكتب. في آيفون (سفاري): زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</div></details>
@@ -269,9 +270,9 @@ function begin(){
   if(er==='no-speech'||er==='aborted')return; // not fatal: onend will restart while user has not stopped
   fatal=true;userStop=true;
   if(er==='audio-capture'&&mrec&&useRec){useRec=false;fatal=false;userStop=false;stopRec();$('ms').textContent='خطأ: '+er+' (ربما التسجيل والتعرف معاً). أعيد المحاولة بدون تسجيل...';return}
-  $('ms').textContent='خطأ في التعرف على الكلام: '+er+(er==='not-allowed'||er==='service-not-allowed'?' (اسمح بالميكروفون من إعدادات المتصفح)':er==='network'?' (يحتاج إنترنت)':'')+'. يمكنك الكتابة بالأسفل.'};
+  if(er==='network'||er==='language-not-supported')showMicHelp(er);$('ms').textContent='خطأ في التعرف على الكلام: '+er+(er==='not-allowed'||er==='service-not-allowed'?' (اسمح بالميكروفون من إعدادات المتصفح)':er==='network'?' (يحتاج إنترنت)':'')+'. يمكنك الكتابة بالأسفل.'};
  rec.onend=()=>{
-  if(!userStop&&!segs.length&&Date.now()-t0<1500){quick++;if(quick>=3){if(cont){cont=false;quick=0;begin();return}userStop=true;$('ms').textContent='المتصفح أغلق الاستماع فوراً. (بدء:'+nStart+'، خطأ: '+(lastErr||'لا يوجد')+'). جرّب Chrome، أو اكتب ما قلته بالأسفل.';stopRec();on=false;$('mic').classList.remove('on');return}}
+  if(!userStop&&!segs.length&&Date.now()-t0<1500){quick++;if(quick>=3){if(cont){cont=false;quick=0;begin();return}userStop=true;$('ms').textContent='المتصفح أغلق الاستماع فوراً. (بدء:'+nStart+'، خطأ: '+(lastErr||'لا يوجد')+'). جرّب Chrome، أو اكتب ما قلته بالأسفل.';showMicHelp('closed');stopRec();on=false;$('mic').classList.remove('on');return}}
   if(!userStop&&restarts<40){restarts++;try{begin_();return}catch(e){}}
   if(fatal&&!segs.length){stopRec();on=false;$('mic').classList.remove('on');return}
   finish()};
@@ -313,10 +314,30 @@ $('tN').onclick=()=>{if(i>=ST.length-1)close_();else{i++;draw_()}};$('tS').oncli
 let seen=false;try{seen=!!localStorage.getItem('qr_intro')}catch(e){}
 if(!seen)open_()})();
 
-function showMicHelp(k){const m=$('mh');if(!m)return;
- const head=k==='audio-capture'?'🎤 لم يجد المتصفح ميكروفوناً يعمل':k==='nosr'?'ℹ️ هذا المتصفح لا يدعم التعرف على الكلام':k==='ask'?'❓ مساعدة الميكروفون':'🚫 المتصفح لا يسمح بالميكروفون';
- m.innerHTML='<b>'+head+'</b><ol><li><b>أندرويد (Chrome):</b> اضغط على أيقونة القفل 🔒 بجانب عنوان الموقع، ثم «الأذونات»، ثم «الميكروفون»، واختر «سماح». ثم أعد تحميل الصفحة.</li><li><b>آيفون (Safari):</b> اضغط «aA» في شريط العنوان، ثم «إعدادات الموقع»، ثم «الميكروفون»، واختر «سماح».</li><li>تأكد أن تطبيقاً آخر لا يستخدم الميكروفون الآن، ثم جرّب مرة ثانية.</li></ol><div>بعد السماح اضغط الميكروفون 🎤 مرة ثانية. وإن لم ينجح، يمكنك كحل احتياطي أن تضغط «أو اكتب» وتكتب ما قاله الطفل.</div>';
- m.style.display='block';if(k!=='ask')m.scrollIntoView({block:'center'})}
+var UA=navigator.userAgent||'';var ENV={inapp:/FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|Snapchat|Line\/|MicroMessenger|Twitter|; wv\)|Telegram/i.test(UA),ios:/iPad|iPhone|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),android:/Android/i.test(UA),standalone:!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))};
+function stepsFor(k){const A='<li><b>أندرويد (Chrome):</b> اضغط على أيقونة القفل 🔒 بجانب عنوان الموقع، ثم «الأذونات»، ثم «الميكروفون»، واختر «سماح». ثم أعد تحميل الصفحة.</li>',I='<li><b>آيفون (Safari):</b> اضغط «aA» في شريط العنوان، ثم «إعدادات الموقع»، ثم «الميكروفون»، واختر «سماح». ثم أعد تحميل الصفحة.</li>',P=ENV.ios?I:ENV.android?A:A+I;
+ if(k==='inapp')return ['⚠️ أنت تفتح التطبيق من داخل تطبيق آخر','<li>اضغط على النقاط الثلاث ⋮ (أو أيقونة المتصفح) واختر «فتح في المتصفح» أو «Open in Chrome/Safari».</li><li>أو اضغط «انسخ الرابط» بالأسفل، ثم افتح Chrome (أندرويد) أو Safari (آيفون) والصق الرابط.</li>'];
+ if(k==='service-not-allowed')return ['🚫 خدمة التعرف على الكلام غير متاحة',(ENV.ios?'<li><b>آيفون:</b> يحتاج Safari إلى تفعيل Siri/الإملاء. افتح الإعدادات، ثم Siri (أو عام ثم لوحة المفاتيح ثم تفعيل الإملاء)، وفعّلها. ثم أعد المحاولة.</li>':'<li><b>أندرويد:</b> تأكد أن الإنترنت يعمل، وأن تطبيق Google وخدمة الكلام من Google مفعّلان وغير موقوفين.</li>')+P];
+ if(k==='audio-capture'||k==='notfound')return ['🎤 لم يجد المتصفح ميكروفوناً يعمل','<li>تأكد أن الجهاز فيه ميكروفون وأنه ليس مغطّى أو معطّلاً.</li><li>أغلق أي تطبيق يستخدم الميكروفون الآن (مكالمة، تسجيل شاشة، مسجّل صوت)، ثم جرّب.</li>'+P];
+ if(k==='network')return ['🌐 لا يوجد اتصال كافٍ بالإنترنت','<li>التعرف على الكلام يحتاج إنترنت. تأكد من الواي فاي أو البيانات ثم أعد المحاولة.</li>'];
+ if(k==='language-not-supported')return ['🗣️ اللغة العربية غير متاحة في هذا المتصفح','<li>جرّب Chrome على أندرويد أو Safari على آيفون.</li>'];
+ if(k==='closed')return ['🎤 أغلق المتصفح الاستماع فوراً','<li>غالباً الميكروفون غير مسموح أو التطبيق مفتوح داخل متصفح مدمج. اضغط «افحص الميكروفون» بالأسفل.</li>'+P];
+ if(k==='nosr')return ['ℹ️ هذا المتصفح لا يدعم التعرف على الكلام','<li>افتح الرابط في Chrome (أندرويد) أو Safari (آيفون).</li><li>أو استخدم الكتابة كحل احتياطي.</li>'];
+ if(k==='ask')return ['❓ خطوات تشغيل الميكروفون','<li>اضغط «افحص الميكروفون» بالأسفل، ووافق عندما يسأل المتصفح.</li>'+P+'<li>تأكد أنك لا تفتح الرابط من داخل فيسبوك أو إنستجرام أو تيك توك.</li>'];
+ return ['🚫 المتصفح لا يسمح بالميكروفون','<li>اضغط «افحص الميكروفون» ووافق عند السؤال.</li>'+P+'<li>تأكد أن تطبيقاً آخر لا يستخدم الميكروفون الآن.</li>']}
+function showMicHelp(k){const m=$('mh');if(!m)return;const [t,l]=stepsFor(k);
+ m.innerHTML='<b>'+t+'</b><ol>'+l+'</ol><div style="text-align:center"><button class="btn bigt2" id="mtest" type="button" style="background:#2e7d5b;color:#fff;font-size:17px;min-height:50px">🔍 افحص الميكروفون</button>'+(k==='inapp'?' <button class="btn" id="mcopy" type="button" style="min-height:50px">📋 انسخ الرابط</button>':'')+'</div><div id="mto" class="small" style="margin-top:8px;font-weight:bold;color:#111"></div><div class="small" style="margin-top:6px">وبعد السماح اضغط الميكروفون 🎤 مرة ثانية. وإن لم ينجح، يمكنك كحل احتياطي أن تضغط «أو اكتب».</div>';
+ m.style.display='block';$('mtest').onclick=micTest;if($('mcopy'))$('mcopy').onclick=copyLink;if(k!=='ask')m.scrollIntoView({block:'center'})}
+function copyLink(){const u=location.origin+location.pathname;const ok=()=>{$('mcopy').textContent='✅ تم النسخ'};if(navigator.clipboard)navigator.clipboard.writeText(u).then(ok).catch(()=>{$('mto').textContent='انسخ الرابط يدوياً: '+u});else $('mto').textContent='انسخ الرابط يدوياً: '+u}
+async function micTest(){const o=$('mto');if(on){o.textContent='أوقف الاستماع أولاً ثم افحص.';return}
+ o.textContent='الخطوة 1: عندما يسأل المتصفح عن الميكروفون، اضغط «سماح»...';
+ try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){o.textContent='❌ هذا المتصفح لا يسمح بالميكروفون هنا. افتح الرابط في Chrome أو Safari.';return}
+  const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop());
+  o.textContent='✅ الميكروفون يعمل.'+(SR?' الخطوة 2: اضغط الميكروفون الأحمر وابدأ القراءة.':' لكن هذا المتصفح لا يدعم التعرف على الكلام. افتح الرابط في Chrome أو Safari، أو اكتب بالأسفل.');
+  const sp=$('mst');if(sp){sp.className='mst ok';sp.textContent='🟢 الميكروفون مسموح. اضغط عليه وابدأ القراءة'}
+ }catch(e){const n=e.name;o.textContent='❌ '+(n==='NotAllowedError'||n==='SecurityError'?'لم يُسمح بالميكروفون. اتبع خطوات «السماح» بالأعلى.':n==='NotFoundError'?'لم يُعثر على ميكروفون.':n==='NotReadableError'?'الميكروفون مستخدم من تطبيق آخر. أغلقه وجرّب.':'تعذّر تشغيل الميكروفون ('+n+').');
+  if(n==='NotAllowedError')showMicHelp('not-allowed');if(n==='NotFoundError')showMicHelp('notfound');
+  if(n==='NotReadableError')showMicHelp('notfound');setTimeout(()=>{$('mto').textContent=o.textContent},0)}}
 $('helpb').onclick=()=>{const m=$('mh');if(m.style.display==='block'){m.style.display='none'}else showMicHelp('ask')};
 $('typeb').onclick=()=>{const d=$('ta').closest('details');if(d)d.open=true;$('ta').scrollIntoView({block:'center'});setTimeout(()=>$('ta').focus(),300)};
 if(!SR)showMicHelp('nosr');
@@ -325,4 +346,8 @@ if(!SR)showMicHelp('nosr');
 try{if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'microphone'}).then(r=>{paint(r.state);r.onchange=()=>paint(r.state);$('mic').addEventListener('click',()=>{if(r.state==='denied')showMicHelp('not-allowed')})}).catch(()=>{})}}catch(e){}})();
 
 (function(){const e=$('riw');if(!e)return;e.value=riwGet();e.onchange=()=>{try{localStorage.setItem('qr_riw',e.value)}catch(x){}}})();
+
+(function(){const e=$('env');if(!e)return;
+ if(ENV.inapp){e.innerHTML='<b>⚠️ أنت تفتح التطبيق من داخل تطبيق آخر</b><div>الميكروفون قد لا يعمل هنا. افتح الرابط في <b>Chrome</b> (أندرويد) أو <b>Safari</b> (آيفون). اضغط «الميكروفون لا يعمل؟» للخطوات.</div>';e.style.display='block'}
+ else if(ENV.ios&&ENV.standalone){e.innerHTML='<b>ℹ️ ملاحظة للآيفون</b><div>في النسخة المثبتة على الشاشة الرئيسية قد لا يعمل الميكروفون (أُبلغ عن هذا في بعض الأجهزة). إن لم يعمل، افتح الرابط من Safari مباشرة، أو اكتب بالأسفل.</div>';e.style.display='block'}})();
 </script></body></html>

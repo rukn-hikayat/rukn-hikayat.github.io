@@ -278,14 +278,20 @@ async function loadWhisper(){
   dbg(`model loaded in ${dt}s (device wasm, q8)`);window.__demo.loadSec=+dt;
   return asr;
 }
-let segStart=0,frozen=[],lastHeard='',lastInfer=0,tickState='—',lastErr='';
+let lastVoiceDone=-1,segStart=0,frozen=[],lastHeard='',lastInfer=0,tickState='—',lastErr='';
 async function whisperTick(final){
   if(busy&&!final)return;
   busy=true;
   try{
     const full=allAudio();
-    let a=full.slice(segStart);
     const totalSec=full.length/16000;
+    // voice activity: find last loud 0.25s window, skip silent audio (Whisper hallucinates on silence)
+    const W=4000,nW=Math.floor(full.length/W),rm=[];let pk=0;
+    for(let w=0;w<nW;w++){let q=0;for(let i=w*W;i<(w+1)*W;i++)q+=full[i]*full[i];const r=Math.sqrt(q/W);rm.push(r);if(r>pk)pk=r}
+    const thr=Math.max(0.004,pk*0.12);let lastV=-1;for(let w=nW-1;w>=0;w--){if(rm[w]>thr){lastV=w;break}}
+    if(lastV<0||(lastV<=lastVoiceDone&&!final&&lastVoiceDone>=0)){tickState='ينتظر كلامك';if(recOn&&lastV<0)say('🎤 المايك شغال… ابدأ القراءة بصوت واضح.');else if(recOn)say(`🎤 أسمعك… (آخر ما فهمته: «${lastHeard.slice(-40)||'…'}»). تابع القراءة.`);return}
+    lastVoiceDone=lastV;
+    let a=full.slice(segStart,Math.min(full.length,(lastV+3)*W));
     if(a.length<16000*(autoFound||!isAuto()?0.8:2.5)){tickState='ينتظر صوتًا';if(recOn)say('🎤 المايك شغال… ابدأ القراءة بصوت واضح.');return}
     const t0=performance.now();tickState='يعالج الصوت';
     if(recOn)say(`🎤 سجّلت ${totalSec.toFixed(0)} ثانية… جاري التعرّف على صوتك، انتظر قليلًا (على الهاتف قد يأخذ بضع ثوانٍ).`);
@@ -368,7 +374,7 @@ $('#rec').onclick=async()=>{
           }else{say('تعذّر تحميل نموذج الاستماع. تأكد من الإنترنت وحاول مرة أخرى.',1);btn.disabled=false;return}
         }
         if(mode==='whisper'){
-          chunks=[];segStart=0;frozen=[];lastHeard='';lvlMax=0;recOn=true;tStart=performance.now();
+          chunks=[];segStart=0;lastVoiceDone=-1;frozen=[];lastHeard='';lvlMax=0;recOn=true;tStart=performance.now();
           timer=setInterval(()=>whisperTick(false),1500);
         }
       }

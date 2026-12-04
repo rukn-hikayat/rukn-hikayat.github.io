@@ -217,15 +217,17 @@ async function whisperTick(final){
   busy=true;
   try{
     let a=allAudio();
-    if(a.length<16000*0.8){return}
+    if(a.length<16000*0.8){if(recOn)say('🎤 المايك شغال… ابدأ القراءة بصوت واضح.');return}
     if(a.length>16000*29)a=a.slice(a.length-16000*29);
     const t0=performance.now();
+    if(recOn)say(`🎤 سجّلت ${(a.length/16000).toFixed(0)} ثانية… جاري التعرّف على صوتك، انتظر قليلًا (على الهاتف قد يأخذ بضع ثوانٍ).`);
     const out=await asr(a,{chunk_length_s:30});
     const dt=(performance.now()-t0)/1000;
     const r=align(out.text,final);
     const rec={audioSec:+(a.length/16000).toFixed(1),inferSec:+dt.toFixed(2),text:out.text,matched:r.matched};
     window.__demo.log.push(rec);
     dbg(`audio ${rec.audioSec}s -> ${rec.inferSec}s | ${out.text}`);
+    if(recOn)say(out.text.trim()?`🎤 سمعت: «${out.text.trim().slice(-60)}» (استغرق التعرّف ${dt.toFixed(0)} ثانية). تابع القراءة.`:'🎤 لم أسمع كلامًا واضحًا بعد. قرّب الهاتف منك واقرأ بصوت أعلى.');
   }catch(e){dbg('err '+e.message)}finally{busy=false}
 }
 

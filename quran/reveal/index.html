@@ -142,23 +142,51 @@ async function loadAll(){
   for(let p=FIRST;p<=LAST;p++){const w=await (await fetch(`data/p${p}.json`)).json();w.forEach((x,i)=>x.i=i);const idx=[];w.forEach((x,i)=>{if(!x.e)idx.push(i)});r.push({p,w,idx,n:w.map(x=>x.e?'':norm(x.t))})}
   ALL=r;return r;
 }
+const SM=new Map();function sim2(a,b){const k=a+"|"+b;let v=SM.get(k);if(v===undefined){v=sim(a,b);SM.set(k,v)}return v}
+let FLAT=null,DF={};
+function buildFlat(){
+  if(FLAT||!ALL)return;
+  FLAT=[];for(const pg of ALL){for(const q of pg.idx){FLAT.push({n:pg.n[q],p:pg.p,q,k:pg.w[q].k})}}
+  for(const f of FLAT)DF[f.n]=(DF[f.n]||0)+1;
+  for(const f of FLAT)f.w=Math.log(1+FLAT.length/DF[f.n]);
+}
+function cleanHeard(text){
+  let t=norm(text);
+  const re=/^(اعوذ بالله من الشيطان الرجيم|بسم الله الرحمن الرحيم|بسم الله|الرحمن الرحيم|الرحمن|الرحيم)\s*/;
+  for(let i=0;i<4&&re.test(t);i++)t=t.replace(re,'');
+  return t.split(' ').filter(x=>x.length>0);
+}
 function identify(text){
-  if(!ALL)return null;
-  let t=norm(text).replace(/^(اعوذ بالله من الشيطان الرجيم )/,'').replace(/^(بسم الله الرحمن الرحيم )/,'');
-  const all=t.split(' ').filter(Boolean);
+  if(!ALL)return null;buildFlat();
+  const all=cleanHeard(text);
+  for(let st=0;st<=Math.max(0,all.length-3)&&st<=12;st+=4){const r=identifyOne(all.slice(st,st+14));if(r)return r}
+  return null;
+}
+function identifyOne(h){
+  if(h.length<2)return null;
+  const hw=h.map(x=>{const d=DF[x];return d?Math.log(1+FLAT.length/d):Math.log(1+FLAT.length/1.5)*0.8});
+  const hot=hw.reduce((a,b)=>a+b,0);
   const cands=[];
-  for(let off=0;off<=2;off++){
-    const toks=all.slice(off,off+8);if(toks.length<4)continue;const k=toks.length;
-    for(const pg of ALL){for(let a=0;a<pg.idx.length;a++){
-      let sc=0;for(let q=0;q<k;q++){const wi=pg.idx[a+q];if(wi===undefined)break;sc+=sim(toks[q],pg.n[wi])}
-      sc/=k;if(sc>=0.6)cands.push({sc:sc-off*0.03,p:pg.p,q:pg.idx[a],k})}}
+  for(let s=0;s<FLAT.length;s++){
+    for(let off=0;off<=Math.min(3,h.length-2);off++){
+      let p=s,sc=0,cnt=0,first=-1,run=0,best=0,last=-1;
+      for(let j=off;j<h.length;j++){
+        let bi=-1,bs=0;
+        for(let l=0;l<3&&p+l<FLAT.length;l++){const sm=sim2(h[j],FLAT[p+l].n);if(sm>bs){bs=sm;bi=p+l}}
+        if(bi>=0&&bs>=0.66){sc+=bs*FLAT[bi].w;cnt++;if(first<0)first=bi;p=bi+1;last=bi;run++;if(run>best)best=run}else{run=0}
+      }
+      if(cnt>=2&&first===s)cands.push({sc:sc-off*0.3,cnt,best,s:first,last});
+    }
   }
   if(!cands.length)return null;
-  cands.sort((x,y)=>y.sc-x.sc);const b=cands[0];
-  const o=cands.find(c=>!(c.p===b.p&&Math.abs(c.q-b.q)<3));
-  const gap=o?b.sc-o.sc:1;
-  if(b.sc>=0.72&&(gap>=0.05||(b.k>=7&&b.sc>=0.8)))return b;
-  return null;
+  cands.sort((a,b)=>b.sc-a.sc);
+  const b=cands[0];
+  const o=cands.find(c=>Math.abs(c.s-b.s)>3);
+  const second=o?o.sc:0;
+  const ok=b.cnt>=2&&b.best>=2&&b.sc>=4.5&&(b.sc-second>=1.5||b.sc>=second*1.35);
+  window.__idDbg={sc:b.sc,second,cnt:b.cnt,best:b.best,k:FLAT[b.s].k};
+  if(!ok)return null;
+  const f=FLAT[b.s];return {p:f.p,q:f.q,k:f.k,sc:b.sc,cnt:b.cnt};
 }
 async function lockOn(res){
   identifying=true;
@@ -258,9 +286,10 @@ async function whisperTick(final){
     const full=allAudio();
     let a=full.slice(segStart);
     const totalSec=full.length/16000;
-    if(a.length<16000*0.8){tickState='ينتظر صوتًا';if(recOn)say('🎤 المايك شغال… ابدأ القراءة بصوت واضح.');return}
+    if(a.length<16000*(autoFound||!isAuto()?0.8:2.5)){tickState='ينتظر صوتًا';if(recOn)say('🎤 المايك شغال… ابدأ القراءة بصوت واضح.');return}
     const t0=performance.now();tickState='يعالج الصوت';
     if(recOn)say(`🎤 سجّلت ${totalSec.toFixed(0)} ثانية… جاري التعرّف على صوتك، انتظر قليلًا (على الهاتف قد يأخذ بضع ثوانٍ).`);
+    let mx=0;for(let i=0;i<a.length;i++){const v=Math.abs(a[i]);if(v>mx)mx=v}if(mx>0.005&&mx<0.5){const g=0.8/mx;a=a.map(v=>v*g)}
     const out=await asr(a,{chunk_length_s:30});
     const dt=(performance.now()-t0)/1000;lastInfer=dt;tickState='جاهز';
     let part=(out.text||'').trim();
@@ -271,7 +300,7 @@ async function whisperTick(final){
       const ident=identify(text);
       if(ident){await lockOn(ident)}
       else{
-        if(final||totalSec>20){say(`ما قدرتش أتعرّف على الآية (سمعت: «${text.slice(-50)||'لا شيء واضح'}»). اقرأ من أول الآية بصوت واضح وقريب من الهاتف، واضغط «انتهيت» ثم «ابدأ التلاوة» مرة أخرى. وإن كانت قراءتك من خارج جزء عمّ فهذه النسخة لا تدعمها بعد.`,1);$('#webBtn').style.display='block'}
+        if(final||totalSec>45){say(`ما قدرتش أتعرّف على الآية (سمعت: «${text.slice(-50)||'لا شيء واضح'}»). اقرأ من أول الآية بصوت واضح وقريب من الهاتف، واضغط «انتهيت» ثم «ابدأ التلاوة» مرة أخرى. وإن كانت قراءتك من خارج جزء عمّ فهذه النسخة لا تدعمها بعد.`,1);$('#webBtn').style.display='block'}
         else say(`🎤 سمعت: «${text.slice(-50)||'…'}». أحاول أعرف الآية… استمر في القراءة.`);
         return;
       }

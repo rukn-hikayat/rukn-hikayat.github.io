@@ -51,6 +51,8 @@ button.rec.on{background:#444}
 <div id="status">اضغط الزر الأحمر فقط. ثم اقرأ من أي آية في جزء عمّ، وسأتعرّف عليها وأخفي الكلمات من عندها.</div>
 <div id="page"></div>
 <div id="sum"></div>
+<div id="live" style="margin:6px 14px;padding:8px 12px;background:#102a24;color:#bff0dd;font:13px/1.7 monospace;direction:rtl;border-radius:8px"></div>
+<button id="webBtn" style="display:none;margin:6px 14px;font-size:16px;padding:10px 16px">🔁 جرّب طريقة جوجل (أسرع على الهاتف، تحتاج إنترنت)</button>
 <div id="dbg"></div>
 
 <div style="font-size:.8em;text-align:center;margin:18px 8px;opacity:.8">خطوط المصحف: مجمع الملك فهد لطباعة المصحف الشريف (بدون تعديل) عبر Quran.com. بيانات الصفحات والكلمات: Quran.com. النص: Tanzil. الموقع غير تابع لهذه الجهات.</div>
@@ -211,14 +213,14 @@ function summary(){
 }
 
 // ---------- audio capture (16 kHz mono) ----------
-let ctx,stream,proc,chunks=[],recOn=false,timer=null,busy=false,tStart=0;
+let lvl=0,lvlMax=0;let ctx,stream,proc,chunks=[],recOn=false,timer=null,busy=false,tStart=0;
 async function startMic(){
   stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:false}});
-  ctx=new AudioContext();try{await ctx.resume()}catch(e){}
+  try{ctx=new AudioContext({sampleRate:16000})}catch(e){ctx=new AudioContext()}try{await ctx.resume()}catch(e){}
   const src=ctx.createMediaStreamSource(stream);
   proc=ctx.createScriptProcessor(4096,1,1);
   chunks=[];
-  proc.onaudioprocess=e=>{chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))};
+  proc.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);chunks.push(new Float32Array(d));let q=0;for(let i=0;i<d.length;i++)q+=d[i]*d[i];lvl=Math.sqrt(q/d.length);if(lvl>lvlMax)lvlMax=lvl};
   src.connect(proc);proc.connect(ctx.destination);
 }
 function stopMic(){try{proc.disconnect();stream.getTracks().forEach(t=>t.stop());ctx.close()}catch(e){}}
@@ -240,7 +242,7 @@ async function loadWhisper(){
   const t0=performance.now();
   
   const tf=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6');
-  tf.env.allowLocalModels=false;
+  tf.env.allowLocalModels=false;try{tf.env.backends.onnx.wasm.proxy=true;tf.env.backends.onnx.wasm.numThreads=1}catch(e){}
   const device=('gpu' in navigator)?'webgpu':'wasm';
   let opts={dtype:{encoder_model:'q8',decoder_model_merged:'q8'},device:'wasm'};
   asr=await tf.pipeline('automatic-speech-recognition',$('#model').value,{...opts,progress_callback:p=>{if(p.status==='progress'&&p.total)say(`الخطوة 2: جاري تحميل نموذج الاستماع… ${Math.round(p.loaded/p.total*100)}% (مرة واحدة فقط)`)}});
@@ -248,33 +250,38 @@ async function loadWhisper(){
   dbg(`model loaded in ${dt}s (device wasm, q8)`);window.__demo.loadSec=+dt;
   return asr;
 }
+let segStart=0,frozen=[],lastHeard='',lastInfer=0,tickState='—',lastErr='';
 async function whisperTick(final){
   if(busy&&!final)return;
   busy=true;
   try{
-    let a=allAudio();
-    if(a.length<16000*0.8){if(recOn)say('🎤 المايك شغال… ابدأ القراءة بصوت واضح.');return}
-    if(a.length>16000*29)a=a.slice(a.length-16000*29);
-    const t0=performance.now();
-    if(recOn)say(`🎤 سجّلت ${(a.length/16000).toFixed(0)} ثانية… جاري التعرّف على صوتك، انتظر قليلًا (على الهاتف قد يأخذ بضع ثوانٍ).`);
+    const full=allAudio();
+    let a=full.slice(segStart);
+    const totalSec=full.length/16000;
+    if(a.length<16000*0.8){tickState='ينتظر صوتًا';if(recOn)say('🎤 المايك شغال… ابدأ القراءة بصوت واضح.');return}
+    const t0=performance.now();tickState='يعالج الصوت';
+    if(recOn)say(`🎤 سجّلت ${totalSec.toFixed(0)} ثانية… جاري التعرّف على صوتك، انتظر قليلًا (على الهاتف قد يأخذ بضع ثوانٍ).`);
     const out=await asr(a,{chunk_length_s:30});
-    const dt=(performance.now()-t0)/1000;
+    const dt=(performance.now()-t0)/1000;lastInfer=dt;tickState='جاهز';
+    let part=(out.text||'').trim();
+    if(a.length>=16000*10&&recOn){frozen.push(part);segStart=segStart+a.length;part=''}
+    const text=(frozen.join(' ')+' '+part).trim();lastHeard=text;
+    if(dt>8)$('#webBtn').style.display='block';
     if(isAuto()&&!autoFound){
-      const ident=identify(out.text);
+      const ident=identify(text);
       if(ident){await lockOn(ident)}
       else{
-        const sec=a.length/16000;
-        if(final||sec>20)say(`ما قدرتش أتعرّف على الآية (سمعت: «${out.text.trim().slice(-50)||'لا شيء واضح'}»). اقرأ من أول الآية بصوت واضح وقريب من الهاتف، واضغط «انتهيت» ثم «ابدأ التلاوة» مرة أخرى. وإن كانت قراءتك من خارج جزء عمّ فهذه النسخة لا تدعمها بعد.`,1);
-        else say(`🎤 سمعت: «${out.text.trim().slice(-50)||'…'}». أحاول أعرف الآية… استمر في القراءة.`);
-        busy=false;return;
+        if(final||totalSec>20){say(`ما قدرتش أتعرّف على الآية (سمعت: «${text.slice(-50)||'لا شيء واضح'}»). اقرأ من أول الآية بصوت واضح وقريب من الهاتف، واضغط «انتهيت» ثم «ابدأ التلاوة» مرة أخرى. وإن كانت قراءتك من خارج جزء عمّ فهذه النسخة لا تدعمها بعد.`,1);$('#webBtn').style.display='block'}
+        else say(`🎤 سمعت: «${text.slice(-50)||'…'}». أحاول أعرف الآية… استمر في القراءة.`);
+        return;
       }
     }
-    const r=align(out.text,final);
-    const rec={audioSec:+(a.length/16000).toFixed(1),inferSec:+dt.toFixed(2),text:out.text,matched:r.matched};
+    const r=align(text,final);
+    const rec={audioSec:+totalSec.toFixed(1),inferSec:+dt.toFixed(2),text,matched:r.matched};
     window.__demo.log.push(rec);
-    dbg(`audio ${rec.audioSec}s -> ${rec.inferSec}s | ${out.text}`);
-    if(recOn&&!justLocked())say(out.text.trim()?`🎤 سمعت: «${out.text.trim().slice(-60)}» (استغرق التعرّف ${dt.toFixed(0)} ثانية). تابع القراءة.`:'🎤 لم أسمع كلامًا واضحًا بعد. قرّب الهاتف منك واقرأ بصوت أعلى.');
-  }catch(e){dbg('err '+e.message)}finally{busy=false}
+    dbg(`audio ${rec.audioSec}s -> ${rec.inferSec}s | ${text}`);
+    if(recOn&&!justLocked())say(text?`🎤 سمعت: «${text.slice(-60)}» (استغرق التعرّف ${dt.toFixed(0)} ثانية). تابع القراءة.`:'🎤 لم أسمع كلامًا واضحًا بعد. قرّب الهاتف منك واقرأ بصوت أعلى.');
+  }catch(e){lastErr=e&&e.message||String(e);dbg('err '+lastErr);say('حصل خطأ أثناء التعرّف على الصوت: '+lastErr+'. جرّب طريقة جوجل من الزر أدناه.',1);$('#webBtn').style.display='block'}finally{busy=false}
 }
 
 // ---------- chrome speech ----------
@@ -288,6 +295,18 @@ function startWeb(){
   sr.onerror=ev=>{const c=ev.error;if(c==='not-allowed'||c==='service-not-allowed')say(micMsg({name:'NotAllowedError'}),1);else if(c==='network')say('طريقة جوجل تحتاج إنترنت، والاتصال لا يعمل الآن.',1);else if(c==='no-speech')say('لم أسمع صوتًا. قرّب الهاتف منك واقرأ بصوت واضح.');else if(c!=='aborted')say('تعذّر التعرّف على الصوت ('+c+').',1)};sr.onend=()=>{if(recOn)try{sr.start()}catch(e){}};
   sr.start();return true;
 }
+
+// ---------- live debug ----------
+setInterval(()=>{
+  const secs=chunks.reduce((n,c)=>n+c.length,0)/(ctx?ctx.sampleRate:16000);
+  const bars='█'.repeat(Math.min(20,Math.round(lvl*120)));
+  $('#live').textContent=`المايك: ${recOn||stream?'شغال':'مغلق'} | مستوى الصوت: ${bars||'·'} (${(lvl*100).toFixed(1)}) | أعلى مستوى: ${(lvlMax*100).toFixed(1)}\nمدة التسجيل: ${secs.toFixed(0)} ث | معدل العينة: ${ctx?ctx.sampleRate:'-'} | الحالة: ${tickState} | آخر معالجة: ${lastInfer.toFixed(1)} ث\nآخر ما سمعه: ${lastHeard.slice(-70)||'—'}${lastErr?'\nخطأ: '+lastErr:''}`;
+  if(recOn&&secs>4&&lvlMax<0.003)say('⚠️ المايك مفتوح لكن لا يلتقط صوتًا. تأكد أنك لم تكتم المايك، وأنه ليس مستخدمًا من تطبيق آخر، وقرّب الهاتف.',1);
+},400);
+$('#webBtn').onclick=async()=>{
+  if(recOn)await $('#rec').onclick();
+  $('#mode').value='web';$('#webBtn').style.display='none';$('#rec').onclick();
+};
 
 // ---------- controls ----------
 function say(t,err){const el=$('#status');el.textContent=t;el.className=err?'err':''}
@@ -320,7 +339,7 @@ $('#rec').onclick=async()=>{
           }else{say('تعذّر تحميل نموذج الاستماع. تأكد من الإنترنت وحاول مرة أخرى.',1);btn.disabled=false;return}
         }
         if(mode==='whisper'){
-          chunks=[];recOn=true;tStart=performance.now();
+          chunks=[];segStart=0;frozen=[];lastHeard='';lvlMax=0;recOn=true;tStart=performance.now();
           timer=setInterval(()=>whisperTick(false),1500);
         }
       }

@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>تجربة: الكلمات تظهر مع التلاوة (نسخة اختبار)</title>
+<style>
+body{margin:0;background:#f4efe3;font-family:system-ui,"Noto Naskh Arabic",Tahoma,sans-serif;color:#222}
+header{background:#1f5c4a;color:#fff;padding:10px 14px;font-size:15px}
+header b{font-size:17px}
+.warn{background:#fff3cd;color:#664d03;padding:6px 14px;font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;align-items:center;background:#e9e2cf}
+select,button{font-size:15px;padding:7px 10px;border-radius:8px;border:1px solid #8a7d55;background:#fff}
+button.rec{background:#b3261e;color:#fff;border-color:#b3261e}
+button.rec.on{background:#444}
+#page{margin:10px auto;max-width:560px;background:#fffdf6;border:2px solid #b9a56a;border-radius:6px;padding:10px 12px;box-shadow:0 2px 8px #0002}
+.line{display:flex;justify-content:space-between;align-items:center;height:2.1em;font-size:clamp(14px,4.15vw,25px);line-height:2.1em;white-space:nowrap;direction:rtl}
+.line.center{justify-content:center}
+.hdr{justify-content:center;font-size:clamp(16px,4.6vw,24px);background:#e8dfc0;border:1px solid #b9a56a;border-radius:4px;margin:2px 0;font-family:"Noto Naskh Arabic",serif}
+.bsm{font-family:"Noto Naskh Arabic",serif}
+.w{cursor:pointer;border-radius:4px;transition:all .25s;padding:0 1px}
+.w.hid{color:transparent;background:#d8d2bd;box-shadow:inset 0 -3px 0 #a59b78}
+.w.hid.next{background:#f1e2a6;box-shadow:inset 0 -3px 0 #c9a227}
+.w.ok{color:#0a5c36;background:#d7f1df}
+.w.tap{color:#7a5a00;background:#ffeab3}
+.w.miss{color:#b3261e;background:#fbd9d6}
+.pg{text-align:center;font-size:12px;color:#777;margin-top:4px}
+#status{padding:6px 14px;font-size:14px;min-height:20px}
+#sum{margin:6px auto;max-width:560px;padding:8px 14px;background:#fff;border-radius:8px;display:none;font-size:15px}
+#dbg{margin:6px auto;max-width:560px;padding:6px 14px;font:12px/1.5 monospace;direction:ltr;color:#555;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header><b>تجربة داخلية</b> — تظهر الكلمات على صفحة المصحف مع التلاوة. <span style="opacity:.8">(نسخة اختبار غير منشورة)</span></header>
+<div class="warn">المساعد الآلي أداة مساعدة فقط، والحكم النهائي لولي الأمر. اعرض تلاوتك على معلمك دائمًا.</div>
+<div class="bar">
+  <label>الصفحة <select id="pageSel"></select></label>
+  <label>ابدأ من آية <select id="ayahSel"></select></label>
+  <label>النموذج <select id="model"><option value="TMSH75/whisper-base-ar-quran-onnx">أدق (base)</option><option value="omartariq612/tarteel-ai-whisper-tiny-ar-quran-onnx">أسرع (tiny)</option></select></label>
+  <label>التعرّف <select id="mode">
+    <option value="whisper">نموذج ترتيل (على الجهاز)</option>
+    <option value="web">متصفح Chrome (جوجل)</option>
+  </select></label>
+  <button id="rec" class="rec">🎤 ابدأ التلاوة</button>
+  <button id="reset">إعادة</button>
+</div>
+<div id="status">اختر الصفحة والآية، ثم اضغط ابدأ. اضغط على أي كلمة مخفية لإظهارها (مساعدة).</div>
+<div id="page"></div>
+<div id="sum"></div>
+<div id="dbg"></div>
+
+<div style="font-size:.8em;text-align:center;margin:18px 8px;opacity:.8">خطوط المصحف: مجمع الملك فهد لطباعة المصحف الشريف (بدون تعديل) عبر Quran.com. بيانات الصفحات والكلمات: Quran.com. النص: Tanzil. الموقع غير تابع لهذه الجهات.</div>
+<script type="module">
+const $=s=>document.querySelector(s);
+const FIRST=582,LAST=604;
+let chapters={},words=[],cur=582,startIdx=0,ptr=0,state=[],tapped=0;
+const dbg=(m)=>{const d=$('#dbg');d.textContent=(d.textContent+'\n'+m).split('\n').slice(-14).join('\n');console.log(m)};
+window.__demo={log:[],get state(){return state},get ptr(){return ptr}};
+
+// ---------- arabic normalise + fuzzy ----------
+function norm(s){
+  return s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'')
+   .replace(/[إأآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+   .replace(/[^\u0621-\u064A ]/g,'').replace(/\s+/g,' ').trim();
+}
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);
+  for(let i=1;i<=m;i++){let c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function sim(a,b){if(!a||!b)return 0;return 1-lev(a,b)/Math.max(a.length,b.length)}
+
+// ---------- page rendering ----------
+async function loadPage(p){
+  cur=p;
+  words=await (await fetch(`data/p${p}.json`)).json();
+  if(!document.getElementById('f'+p)){
+    const st=document.createElement('style');st.id='f'+p;
+    st.textContent=`@font-face{font-family:'QPC${p}';src:url(fonts/p${p}.woff2) format('woff2');font-display:block}`;
+    document.head.appendChild(st);
+  }
+  await document.fonts.load(`20px QPC${p}`);
+  // ayah selector
+  const keys=[...new Set(words.map(w=>w.k))];
+  $('#ayahSel').innerHTML=keys.map(k=>`<option value="${k}">${chapters[k.split(':')[0]]||''} ${k.split(':')[1]}</option>`).join('');
+  words.forEach((w,i)=>w.i=i);
+  // words that count for recitation (not the end-of-ayah marks)
+  render();
+}
+function render(){
+  const k=$('#ayahSel').value;
+  startIdx=words.findIndex(w=>w.k===k);
+  ptr=startIdx;tapped=0;
+  state=words.map((w,i)=>w.e?'show':(i<startIdx?'show':'hid'));
+  while(ptr<words.length&&words[ptr].e)ptr++;
+  const byLine={};words.forEach(w=>(byLine[w.l]=byLine[w.l]||[]).push(w));
+  let html='';
+  for(let l=1;l<=15;l++){
+    const ws=byLine[l];
+    if(!ws){
+      // find next non empty line
+      let n=l+1;while(n<=15&&!byLine[n])n++;
+      const nw=byLine[n]?.[0];
+      if(nw&&nw.pos===1){
+        const ch=nw.k.split(':')[0],rem=n-l;
+        if(rem===2||(rem===1&&ch==='9'))html+=`<div class="line hdr">سورة ${chapters[ch]}</div>`;
+        else if(rem===1)html+=`<div class="line center bsm">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>`;
+        else html+=`<div class="line"></div>`;
+      }else html+=`<div class="line"></div>`;
+      continue;
+    }
+    const centered=ws.length<4&&l>=14?' center':'';
+    html+=`<div class="line${centered}" style="font-family:'QPC${cur}'">`+ws.map(w=>`<span class="w" data-i="${w.i}">${w.c}</span>`).join('')+`</div>`;
+  }
+  html+=`<div class="pg">صفحة ${cur}</div>`;
+  $('#page').innerHTML=html;
+  paint();
+  $('#sum').style.display='none';
+}
+function paint(){
+  document.querySelectorAll('.w').forEach(el=>{
+    const i=+el.dataset.i,s=state[i];
+    el.className='w '+(s==='hid'?'hid':s==='ok'?'ok':s==='tap'?'tap':s==='miss'?'miss':'')+(s==='hid'&&i===ptr?' next':'');
+  });
+}
+$('#page').addEventListener('click',e=>{
+  const el=e.target.closest('.w');if(!el)return;
+  const i=+el.dataset.i;if(state[i]==='hid'){state[i]='tap';tapped++;
+    if(i===ptr){advance()}
+    paint();}
+});
+function advance(){while(ptr<words.length&&(state[ptr]!=='hid'))ptr++;}
+
+// ---------- matching ----------
+const TH=0.72,LOOK=3;
+// tokens: spoken words; align sequentially from startIdx
+let committed=0; // how many spoken tokens already consumed
+function align(text,final){
+  const toks=norm(text).split(' ').filter(Boolean);
+  let p=startIdx;while(p<words.length&&words[p].e)p++;
+  // re-align everything from scratch each time (cumulative transcript), keep tapped words
+  let matched=0,j=0;
+  const res={};
+  for(const t of toks){
+    // look ahead up to LOOK recitable words from p
+    let best=-1,bs=0,seen=0;
+    for(let q=p;q<words.length&&seen<=LOOK;q++){
+      if(words[q].e)continue;seen++;
+      const s=sim(t,norm(words[q].t));
+      if(s>bs){bs=s;best=q}
+    }
+    if(best>=0&&bs>=TH){
+      for(let q=p;q<best;q++){if(!words[q].e&&!res[q])res[q]='miss'}
+      res[best]='ok';p=best+1;while(p<words.length&&words[p].e)p++;matched++;
+    }
+  }
+  // apply
+  for(let i=startIdx;i<words.length;i++){
+    if(words[i].e)continue;
+    if(state[i]==='tap')continue;
+    if(res[i])state[i]=res[i];
+    else if(state[i]!=='hid'&&!res[i]&&state[i]!=='tap')state[i]='hid';
+  }
+  // misses are only definite once a later word was matched; keep pointer after last matched
+  ptr=p;while(ptr<words.length&&state[ptr]!=='hid'&&ptr<words.length)ptr++;
+  paint();
+  return {toks,matched};
+}
+function summary(){
+  let ok=0,miss=0,tap=0,left=0;
+  for(let i=startIdx;i<words.length;i++){if(words[i].e)continue;const s=state[i];if(s==='ok')ok++;else if(s==='miss')miss++;else if(s==='tap')tap++;else left++}
+  const sm=$('#sum');sm.style.display='block';
+  sm.innerHTML=`<b>ملخص (مساعد فقط، والحكم لولي الأمر):</b> صحيحة ${ok} · متخطّاة ${miss} · بمساعدة (لمس) ${tap} · لم تُقرأ ${left}`;
+  window.__demo.summary={ok,miss,tap,left};
+}
+
+// ---------- audio capture (16 kHz mono) ----------
+let ctx,stream,proc,chunks=[],recOn=false,timer=null,busy=false,tStart=0;
+async function startMic(){
+  stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:false}});
+  ctx=new AudioContext();
+  const src=ctx.createMediaStreamSource(stream);
+  proc=ctx.createScriptProcessor(4096,1,1);
+  chunks=[];
+  proc.onaudioprocess=e=>{chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))};
+  src.connect(proc);proc.connect(ctx.destination);
+}
+function stopMic(){try{proc.disconnect();stream.getTracks().forEach(t=>t.stop());ctx.close()}catch(e){}}
+function resample(f32,from,to){
+  if(from===to)return f32;
+  const r=from/to,n=Math.floor(f32.length/r),out=new Float32Array(n);
+  for(let i=0;i<n;i++){const x=i*r,a=Math.floor(x),b=Math.min(a+1,f32.length-1),t=x-a;out[i]=f32[a]*(1-t)+f32[b]*t}
+  return out;
+}
+function allAudio(){
+  let n=chunks.reduce((s,c)=>s+c.length,0),o=new Float32Array(n),k=0;for(const c of chunks){o.set(c,k);k+=c.length}
+  return resample(o,ctx.sampleRate,16000);
+}
+
+// ---------- whisper (on device) ----------
+let asr=null,asrModel='';$('#model').onchange=()=>{asr=null};
+async function loadWhisper(){
+  if(asr)return asr;
+  const t0=performance.now();
+  $('#status').textContent='جاري تحميل نموذج ترتيل (حوالي 100 ميجا، مرة واحدة فقط)…';
+  const tf=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6');
+  tf.env.allowLocalModels=false;
+  const device=('gpu' in navigator)?'webgpu':'wasm';
+  let opts={dtype:{encoder_model:'q8',decoder_model_merged:'q8'},device:'wasm'};
+  asr=await tf.pipeline('automatic-speech-recognition',$('#model').value,{...opts,progress_callback:p=>{if(p.status==='progress'&&p.total)$('#status').textContent=`تحميل النموذج… ${p.file?.split('/').pop()} ${Math.round(p.loaded/p.total*100)}%`}});
+  const dt=((performance.now()-t0)/1000).toFixed(1);
+  dbg(`model loaded in ${dt}s (device wasm, q8)`);window.__demo.loadSec=+dt;
+  return asr;
+}
+async function whisperTick(final){
+  if(busy&&!final)return;
+  busy=true;
+  try{
+    let a=allAudio();
+    if(a.length<16000*0.8){return}
+    if(a.length>16000*29)a=a.slice(a.length-16000*29);
+    const t0=performance.now();
+    const out=await asr(a,{chunk_length_s:30});
+    const dt=(performance.now()-t0)/1000;
+    const r=align(out.text,final);
+    const rec={audioSec:+(a.length/16000).toFixed(1),inferSec:+dt.toFixed(2),text:out.text,matched:r.matched};
+    window.__demo.log.push(rec);
+    dbg(`audio ${rec.audioSec}s -> ${rec.inferSec}s | ${out.text}`);
+  }catch(e){dbg('err '+e.message)}finally{busy=false}
+}
+
+// ---------- chrome speech ----------
+let sr=null;
+function startWeb(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){$('#status').textContent='متصفحك لا يدعم التعرّف على الكلام. جرّب Chrome.';return false}
+  sr=new SR();sr.lang='ar-SA';sr.continuous=true;sr.interimResults=true;
+  let finalText='';
+  sr.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+' ';align(t,false);window.__demo.lastWeb=t};
+  sr.onend=()=>{if(recOn)try{sr.start()}catch(e){}};
+  sr.start();return true;
+}
+
+// ---------- controls ----------
+$('#rec').onclick=async()=>{
+  const btn=$('#rec');
+  if(!recOn){
+    const mode=$('#mode').value;
+    if(mode==='whisper'){
+      await loadWhisper();
+      try{await startMic()}catch(e){$('#status').textContent='ما قدرتش أفتح المايك: '+e.message;return}
+      recOn=true;tStart=performance.now();
+      timer=setInterval(()=>whisperTick(false),1500);
+    }else{ if(!startWeb())return; recOn=true }
+    btn.textContent='⏹ انتهيت';btn.classList.add('on');$('#status').textContent='اقرأ الآن… الكلمات هتظهر لما تنطقها.';
+  }else{
+    recOn=false;clearInterval(timer);
+    btn.textContent='🎤 ابدأ التلاوة';btn.classList.remove('on');
+    if($('#mode').value==='whisper'){stopMic();$('#status').textContent='جاري المراجعة النهائية…';await new Promise(r=>setTimeout(r,100));while(busy)await new Promise(r=>setTimeout(r,200));await whisperTick(true)}
+    else{try{sr.stop()}catch(e){}}
+    // everything still hidden after start pointer is "not read"; words before last matched but unmatched are 'miss'
+    summary();$('#status').textContent='انتهت التلاوة. الأحمر: كلمة متخطّاة، الأصفر: ظهرت بالمساعدة.';
+  }
+};
+$('#reset').onclick=()=>{chunks=[];render();$('#status').textContent='تمت الإعادة.'};
+$('#pageSel').onchange=async()=>{await loadPage(+$('#pageSel').value)};
+$('#ayahSel').onchange=()=>render();
+window.__demo.preload=loadWhisper;
+window.__demo.feed=async(file,maxSec=99)=>{ // test hook: feed a wav file as the microphone
+  const buf=await (await fetch(file)).arrayBuffer();
+  const c=new AudioContext();const ab=await c.decodeAudioData(buf);
+  const d=ab.getChannelData(0);ctx={sampleRate:ab.sampleRate};
+  chunks=[];const step=ab.sampleRate*1;recOn=true;
+  for(let i=0;i<Math.min(d.length,maxSec*ab.sampleRate);i+=step){chunks.push(d.slice(i,i+step));window.__demo.fedSec=i/ab.sampleRate;await whisperTick(false);}
+  await whisperTick(true);summary();
+};
+$('#pageSel').innerHTML=Array.from({length:LAST-FIRST+1},(_,i)=>FIRST+i).map(p=>`<option value="${p}">${p}</option>`).join('');
+chapters=await (await fetch('data/chapters.json')).json();
+const qp=new URLSearchParams(location.search);
+$('#pageSel').value=qp.get('page')||'599';
+await loadPage(+$('#pageSel').value);
+if(qp.get('model'))$('#model').value=qp.get('model')==='tiny'?'omartariq612/tarteel-ai-whisper-tiny-ar-quran-onnx':'TMSH75/whisper-base-ar-quran-onnx';
+if(qp.get('ayah')){$('#ayahSel').value=qp.get('ayah');render()}
+</script>
+</body>
+</html>
